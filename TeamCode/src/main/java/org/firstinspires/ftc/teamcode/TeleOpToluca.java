@@ -20,7 +20,7 @@ public class TeleOpToluca extends LinearOpMode {
     private Intake intake;
     private Shooter shooter;
 
-    private double targetTicksPerSec = 1200.0; // ~4500 RPM en REV-41-1291 (28 ticks/rev)
+    private double targetTicksPerSec = 1300.0;
     private double maxTicksRecorded = 0.0;
     private boolean lastLb = false;
     private boolean lastRb = false;
@@ -68,14 +68,17 @@ public class TeleOpToluca extends LinearOpMode {
             robot.rightFront.setPower(rfPower / max);
             robot.rightRear.setPower(rrPower / max);
 
-            if (gamepad1.a) {
-                intake.setIntakeState(Intake.IntakeState.ON);
-            } else if (gamepad1.b) {
-                intake.setIntakeState(Intake.IntakeState.OFF);
-            } else if (gamepad1.y) {
-                intake.setIntakeState(Intake.IntakeState.REVERSE);
+            // Control manual del intake solo cuando el shooter no está ejecutando una secuencia
+            if (!shooter.isBusy()) {
+                if (gamepad1.a) {
+                    intake.setIntakeState(Intake.IntakeState.ON);
+                } else if (gamepad1.b) {
+                    intake.setIntakeState(Intake.IntakeState.OFF);
+                } else if (gamepad1.y) {
+                    intake.setIntakeState(Intake.IntakeState.REVERSE);
+                }
+                intake.update();
             }
-            intake.update();
 
             if (gamepad2.left_bumper && !lastLb) {
                 targetTicksPerSec = Math.max(0.0, targetTicksPerSec - 50.0);
@@ -96,6 +99,7 @@ public class TeleOpToluca extends LinearOpMode {
                 robot.shooterMotor.setPower(1.0);
             } else {
                 if (gamepad2.x) {
+                    intake.setIntakeState(Intake.IntakeState.OFF);
                     shooter.fireShots(1);
                 }
                 if (gamepad2.a) {
@@ -114,6 +118,7 @@ public class TeleOpToluca extends LinearOpMode {
             }
 
             telemetry.addLine("=== SHOOTER ===");
+            telemetry.addData("Shooter State", shooter.shooterState);
             telemetry.addData("Modo 100% (Hold B2)", gamepad2.b);
             telemetry.addData("Target Ticks/s (LB/RB)", targetTicksPerSec);
             telemetry.addData("Actual Ticks/s", shooter.currentTicksPerSec);

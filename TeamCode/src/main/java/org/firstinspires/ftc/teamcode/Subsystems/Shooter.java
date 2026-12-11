@@ -5,7 +5,8 @@ import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_KD;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_KF;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_KI;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_KP;
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_MAX_CHARGING_TIME;
+import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_RAMP_TIME_MS;
+import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_SETTLE_TIME_MS;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_TOLERANCE_TICKS;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TIME_FOR_4_BALLS;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TRANSFER_CLOSED_POS;
@@ -29,12 +30,13 @@ public class Shooter {
     private Hardware robot;
     private PID shooterPID;
     private Servo transfer;
-    private ShooterState shooterState = ShooterState.IDLE;
+    public ShooterState shooterState = ShooterState.IDLE;
     private final ElapsedTime stateTimer = new ElapsedTime();
+    private final ElapsedTime settleTimer = new ElapsedTime();
 
     public int shootsRemaining = 0;
-    public double shooterTargetTicksPerSec = 0;
-    public double currentTicksPerSec;
+    public double shooterTargetTicksPerSec = 0.0;
+    public double currentTicksPerSec = 0.0;
 
     public void init(Hardware hmap) {
         this.robot = hmap;
@@ -45,6 +47,7 @@ public class Shooter {
     private void transitionTo(ShooterState nextState) {
         shooterState = nextState;
         stateTimer.reset();
+        settleTimer.reset();
     }
 
     private void setIntakePower(double power) {
@@ -60,7 +63,6 @@ public class Shooter {
         switch (shooterState) {
             case IDLE:
                 transfer.setPosition(TRANSFER_CLOSED_POS);
-                setIntakePower(0.0);
                 shooterPID.reset();
 
                 if (shootsRemaining > 0) {
@@ -69,18 +71,27 @@ public class Shooter {
                 break;
 
             case RAMPING:
+                // 1. Acelera el shooter con transfer cerrado e intake apagado
                 transfer.setPosition(TRANSFER_CLOSED_POS);
                 setIntakePower(0.0);
                 shooterPower = shooterPID.update(targetTicksPerSec, currentTicksPerSec);
 
-                boolean reachedSpeed = currentTicksPerSec >= (targetTicksPerSec - SHOOTER_TOLERANCE_TICKS);
-                boolean timedOut = stateTimer.milliseconds() >= SHOOTER_MAX_CHARGING_TIME;
-                if (reachedSpeed || timedOut) {
+                boolean atTargetSpeed = Math.abs(targetTicksPerSec - currentTicksPerSec) <= SHOOTER_TOLERANCE_TICKS;
+                if (!atTargetSpeed) {
+                    settleTimer.reset();
+                }
+
+                boolean settled = atTargetSpeed && settleTimer.milliseconds() >= SHOOTER_SETTLE_TIME_MS;
+                boolean rampTimedOut = stateTimer.milliseconds() >= SHOOTER_RAMP_TIME_MS;
+
+                // Avanza si ya estabilizó en el objetivo O si se cumplió el tiempo límite
+                if (settled || rampTimedOut) {
                     transitionTo(ShooterState.SHOOTING);
                 }
                 break;
 
             case SHOOTING:
+                // 2. Abre transfer y enciende intake por TIME_FOR_4_BALLS
                 transfer.setPosition(TRANSFER_OPEN_POS);
                 setIntakePower(1.0);
                 shooterPower = shooterPID.update(targetTicksPerSec, currentTicksPerSec);
@@ -91,6 +102,7 @@ public class Shooter {
                 break;
 
             case INTAKE_SWEEP:
+                // 3. Cierra transfer, apaga shooter y deja el intake barriendo
                 transfer.setPosition(TRANSFER_CLOSED_POS);
                 setIntakePower(1.0);
                 shooterPower = 0.0;
