@@ -14,6 +14,7 @@ public class TeleOpToluca extends LinearOpMode {
     private Hardware robot;
     private Intake intake;
     private Shooter shooter;
+    private Turret turret;
 
     private double targetTicksPerSec = 1300.0;
     private double maxTicksRecorded = 0.0;
@@ -27,12 +28,14 @@ public class TeleOpToluca extends LinearOpMode {
         robot = new Hardware();
         intake = new Intake();
         shooter = new Shooter();
+        turret = new Turret();
 
         robot.init(hardwareMap);
         intake.init(robot);
         shooter.init(robot);
+        turret.init(robot);
 
-        telemetry.addLine("Listo - Chasis, Intake, Transfer (intakeLeft), Shooter y Angle");
+        telemetry.addLine("Listo - Chasis, Intake, Transfer (intakeLeft), Shooter, Turret y Angle");
         telemetry.update();
 
         waitForStart();
@@ -63,19 +66,19 @@ public class TeleOpToluca extends LinearOpMode {
 
             // --- 2. INTAKE Y TRANSFER MANUAL (solo cuando el shooter no está disparando) ---
             if (!shooter.isBusy()) {
-                if (gamepad1.a) {
+                if (gamepad1.right_trigger>0.2) {
                     intake.setIntakeState(Intake.IntakeState.ON);
-                } else if (gamepad1.b) {
-                    intake.setIntakeState(Intake.IntakeState.OFF);
-                } else if (gamepad1.y) {
+                } else if (gamepad1..left_trigger>0.2) {
                     intake.setIntakeState(Intake.IntakeState.REVERSE);
+                } else {
+                    intake.setIntakeState(Intake.IntakeState.OFF);
                 }
                 intake.update();
 
                 // Control manual del transfer (intakeLeft) con triggers de Gamepad 2
-                if (gamepad2.right_trigger > 0.1) {
+                if (gamepad2.b) {
                     robot.intakeLeftMotor.setPower(Constants.TRANSFER_POWER);
-                } else if (gamepad2.left_trigger > 0.1) {
+                } else if (gamepad2.a) {
                     robot.intakeLeftMotor.setPower(Constants.TRANSFER_REVERSE_POWER);
                 }
             }
@@ -101,7 +104,7 @@ public class TeleOpToluca extends LinearOpMode {
             lastDpadDown = gamepad2.dpad_down;
 
             // --- 5. SHOOTER (Gamepad 2) ---
-            if (gamepad2.b) {
+            if (gamepad2.start) {
                 // Prueba directa al 100% sin PID para medir el máximo real de ticks/s
                 if (shooter.isBusy()) {
                     shooter.stop();
@@ -112,11 +115,11 @@ public class TeleOpToluca extends LinearOpMode {
                 }
                 robot.shooterMotor.setPower(1.0);
             } else {
-                if (gamepad2.x) {
+                if (gamepad2.right_trigger>.2) {
                     intake.setIntakeState(Intake.IntakeState.OFF);
                     shooter.fireShots(1);
                 }
-                if (gamepad2.a) {
+                if (gamepad2.left_trigger>.2) {
                     shooter.stop();
                     maxTicksRecorded = 0.0;
                 }
@@ -132,7 +135,8 @@ public class TeleOpToluca extends LinearOpMode {
             }
 
             // --- 8. Torreta
-            robot.turretMotor.setPower(gamepad2.left_stick_x);
+            if (gamepad2.dpad_right) turret.setState(AUTO_AIM);
+            else if (gamepad2.dpad_left) turret.setManualPower(gamepad2.left_stick_x/2);
 
             // --- 6. TELEMETRÍA ---
             telemetry.addLine("=== SHOOTER & ANGLE ===");
