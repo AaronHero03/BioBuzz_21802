@@ -26,9 +26,11 @@ public class Constants {
     public static double TURRET_KD = 0.0;
     public static double TURRET_KF = 0.0;
 
-    // --- TRANSFER CONSTANTS ---
-    public static double TRANSFER_OPEN_POS = 0.35;
-    public static double TRANSFER_CLOSED_POS = 0.2;
+    // --- SHOOTER ANGLE (HOOD) CONSTANTS ---
+    public static double ANGLE_MIN_POS = 0.0;
+    public static double ANGLE_MAX_POS = 1.0;
+    public static double ANGLE_DEFAULT_POS = 0.5;
+    public static double ANGLE_STEP = 0.05;
 
     // --- FLOWERS CONSTANTS ---
     public static double FLOWERSLEFT_UP_POS = 0.0;
@@ -36,15 +38,9 @@ public class Constants {
     public static double FLOWERSLEFT_DOWN_POS = 0.0;
     public static double FLOWERSRIGHT_DOWN_POS = 0.0;
 
-    // --- DEFENSE CONSTANTS ---
-    public static double DEFENSELEFT_CLOSED_POS = 0.0;
-    public static double DEFENSERIGHT_CLOSED_POS = 0.0;
-    public static double DEFENSELEFT_OPEN_POS = 0.0;
-    public static double DEFENSERIGHT_OPEN_POSE = 0.0;
-
-    // --- INTAKE CONSTANTS ---
-    public static double INTAKELEFT_POWER = 1.0;
+    // --- INTAKE (intakeRight) & TRANSFER (intakeLeft) CONSTANTS ---
+    public static double TRANSFER_POWER = 1.0;
+    public static double TRANSFER_REVERSE_POWER = -1.0;
     public static double INTAKERIGHT_POWER = 1.0;
-    public static double INTAKELEFT_REVERSE_POWER = -1.0;
     public static double INTAKERIGHT_REVERSE_POWER = -1.0;
 }

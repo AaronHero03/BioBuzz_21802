@@ -1,16 +1,12 @@
 package org.firstinspires.ftc.teamcode.Hardware;
 
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.DEFENSELEFT_CLOSED_POS;
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.DEFENSELEFT_OPEN_POS;
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.DEFENSERIGHT_CLOSED_POS;
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.DEFENSERIGHT_OPEN_POSE;
+import static org.firstinspires.ftc.teamcode.Hardware.Constants.ANGLE_DEFAULT_POS;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.FLOWERSLEFT_DOWN_POS;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.FLOWERSLEFT_UP_POS;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.FLOWERSRIGHT_DOWN_POS;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.FLOWERSRIGHT_UP_POS;
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.TRANSFER_CLOSED_POS;
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.TRANSFER_OPEN_POS;
 
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -26,34 +22,29 @@ public class Hardware {
 
     // Motors Subsystems
     public DcMotorEx shooterMotor;
-    public DcMotorEx intakeLeftMotor, intakeRightMotor;
+    public DcMotorEx intakeLeftMotor;  // Funciona como transfer
+    public DcMotorEx intakeRightMotor; // Intake principal
     public DcMotorEx turretMotor;
 
     // Servos Subsystems
-    public Servo transferServo;
+    public Servo angleServo;
     public Servo flowersLeftServo, flowersRightServo;
-    public Servo  defenseLeftServo, defenseRightServo;
 
+    // Odometry (Pinpoint)
+    public GoBildaPinpointDriver pinpoint;
 
     // Hubs (For reading optimization)
     private List<LynxModule> allHubs;
 
     // Hardware Constants
-    //Transfer
-    public static final double TRANSFER_CLOSED = TRANSFER_CLOSED_POS;
-    public static final double TRANSFER_OPEN = TRANSFER_OPEN_POS;
+    // Angle
+    public static final double ANGLE_DEFAULT = ANGLE_DEFAULT_POS;
 
-    //Flowers
+    // Flowers
     public static final double FLOWERSLEFT_UP = FLOWERSLEFT_UP_POS;
     public static final double FLOWERSRIGHT_UP = FLOWERSRIGHT_UP_POS;
     public static final double FLOWERSLEFT_DOWN = FLOWERSLEFT_DOWN_POS;
     public static final double FLOWERSRIGHT_DOWN = FLOWERSRIGHT_DOWN_POS;
-
-    //Defense
-    public static final double DEFENSELEFT_CLOSED = DEFENSELEFT_CLOSED_POS;
-    public static final double DEFENSERIGHT_CLOSED = DEFENSERIGHT_CLOSED_POS;
-    public static final double DEFENSELEFT_OPEN  = DEFENSELEFT_OPEN_POS;
-    public static final double DEFENSERIGHT_OPEN = DEFENSERIGHT_OPEN_POSE;
 
     // --- 2. Init method ---
     public void init(HardwareMap hwMap) {
@@ -93,9 +84,10 @@ public class Hardware {
         turretMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
-        // E. Intake init
+        // E. Transfer (intakeLeft) & Intake (intakeRight) init
         intakeLeftMotor = hwMap.get(DcMotorEx.class, "intakeLeft");
         intakeLeftMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        intakeLeftMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         intakeLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
         intakeRightMotor = hwMap.get(DcMotorEx.class, "intakeRight");
@@ -103,20 +95,17 @@ public class Hardware {
         intakeRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
 
         // F. Servos init
-        transferServo = hwMap.get(Servo.class, "transfer");
+        angleServo = hwMap.get(Servo.class, "angle");
         flowersLeftServo = hwMap.get(Servo.class, "flowersLeft");
         flowersRightServo = hwMap.get(Servo.class, "flowersRight");
-        defenseLeftServo = hwMap.get(Servo.class, "defenseLeft");
-        defenseRightServo = hwMap.get(Servo.class, "defenseRight");
 
         // Setup initial positions
-        transferServo.setPosition(TRANSFER_CLOSED);
-
+        angleServo.setPosition(ANGLE_DEFAULT);
         flowersLeftServo.setPosition(FLOWERSLEFT_UP);
         flowersRightServo.setPosition(FLOWERSRIGHT_UP);
 
-        defenseLeftServo.setPosition(DEFENSELEFT_CLOSED);
-        defenseRightServo.setPosition(DEFENSERIGHT_CLOSED);
+        // G. Pinpoint (optional safe lookup)
+        pinpoint = hwMap.tryGet(GoBildaPinpointDriver.class, "pinpoint");
     }
 
     private void configureDriveMotors() {

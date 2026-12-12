@@ -30,3 +30,84 @@ android {
 dependencies {
     implementation project(':FtcRobotController')
 }
+
+abstract class PushRobotConfigTask extends DefaultTask {
+    @InputFile
+    abstract RegularFileProperty getConfigFile()
+
+    @InputFile
+    abstract RegularFileProperty getAdbExecutable()
+
+    @Input
+    abstract Property<String> getRemotePath()
+
+    @TaskAction
+    void pushConfig() {
+        String adb = adbExecutable.get().asFile.absolutePath
+        File localXml = configFile.get().asFile
+        String dest = remotePath.get()
+
+        Process devicesProc = new ProcessBuilder(adb, "devices")
+                .redirectErrorStream(true)
+                .start()
+        String devicesOut = devicesProc.inputStream.text
+        devicesProc.waitFor()
+
+        List<String> onlineSerials = devicesOut.readLines()
+                .drop(1)
+                .collect { it.trim() }
+                .findAll { it.endsWith("\tdevice") || it.matches(/.+\s+device$/) }
+                .collect { it.split(/\s+/)[0] }
+
+        if (onlineSerials.isEmpty()) {
+            logger.lifecycle("[pushRobotConfig] No hay Control Hub conectado por ADB. Se omite el push.")
+            return
+        }
+
+        boolean pushedAny = false
+        for (String serial : onlineSerials) {
+            // Verifica que el dispositivo tenga /sdcard/FIRST (es un Control Hub / Robot Controller)
+            Process checkProc = new ProcessBuilder(adb, "-s", serial, "shell", "[ -d /sdcard/FIRST ] && echo FTC_OK")
+                    .redirectErrorStream(true)
+                    .start()
+            String checkOut = checkProc.inputStream.text
+            checkProc.waitFor()
+
+            if (!checkOut.contains("FTC_OK")) {
+                continue
+            }
+
+            Process pushProc = new ProcessBuilder(adb, "-s", serial, "push", localXml.absolutePath, dest)
+                    .redirectErrorStream(true)
+                    .start()
+            String pushOut = pushProc.inputStream.text.trim()
+            int exitCode = pushProc.waitFor()
+
+            if (exitCode == 0) {
+                logger.lifecycle("[pushRobotConfig] Subido a {}: {}", serial, pushOut)
+                pushedAny = true
+            } else {
+                logger.warn("[pushRobotConfig] Error subiendo a {}: {}", serial, pushOut)
+            }
+        }
+
+        if (!pushedAny) {
+            logger.lifecycle("[pushRobotConfig] Ningún dispositivo conectado tiene /sdcard/FIRST. Se omite el push.")
+        }
+    }
+}
+
+def pushRobotConfig = tasks.register("pushRobotConfig", PushRobotConfigTask) {
+    group = "ftc"
+    description = "Sube biobuzz.xml a /sdcard/FIRST/biobuzz.xml en el Control Hub conectado por ADB."
+    configFile.set(layout.projectDirectory.file("src/main/java/org/firstinspires/ftc/teamcode/biobuzz.xml"))
+    adbExecutable.set(androidComponents.sdkComponents.adb)
+    remotePath.set("/sdcard/FIRST/biobuzz.xml")
+    outputs.upToDateWhen { false }
+}
+
+tasks.configureEach { task ->
+    if (task.name == "assembleDebug" || task.name == "installDebug") {
+        task.finalizedBy(pushRobotConfig)
+    }
+}

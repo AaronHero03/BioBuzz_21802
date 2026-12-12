@@ -1,5 +1,9 @@
 package org.firstinspires.ftc.teamcode.Subsystems;
 
+import static org.firstinspires.ftc.teamcode.Hardware.Constants.ANGLE_DEFAULT_POS;
+import static org.firstinspires.ftc.teamcode.Hardware.Constants.ANGLE_MAX_POS;
+import static org.firstinspires.ftc.teamcode.Hardware.Constants.ANGLE_MIN_POS;
+import static org.firstinspires.ftc.teamcode.Hardware.Constants.INTAKERIGHT_POWER;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.INTAKE_SWEEP_TIME_MS;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_KD;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_KF;
@@ -9,9 +13,9 @@ import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_RAMP_TIM
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_SETTLE_TIME_MS;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_TOLERANCE_TICKS;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TIME_FOR_4_BALLS;
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.TRANSFER_CLOSED_POS;
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.TRANSFER_OPEN_POS;
+import static org.firstinspires.ftc.teamcode.Hardware.Constants.TRANSFER_POWER;
 
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -29,7 +33,10 @@ public class Shooter {
 
     private Hardware robot;
     private PID shooterPID;
-    private Servo transfer;
+    private DcMotorEx transferMotor; // intakeLeft funciona como transfer
+    private DcMotorEx intakeMotor;   // intakeRight
+    private Servo angleServo;        // Servo para modificar el ángulo de disparo
+
     public ShooterState shooterState = ShooterState.IDLE;
     private final ElapsedTime stateTimer = new ElapsedTime();
     private final ElapsedTime settleTimer = new ElapsedTime();
@@ -37,10 +44,15 @@ public class Shooter {
     public int shootsRemaining = 0;
     public double shooterTargetTicksPerSec = 0.0;
     public double currentTicksPerSec = 0.0;
+    public double currentAnglePos = ANGLE_DEFAULT_POS;
 
     public void init(Hardware hmap) {
         this.robot = hmap;
-        this.transfer = hmap.transferServo;
+        this.transferMotor = hmap.intakeLeftMotor;
+        this.intakeMotor = hmap.intakeRightMotor;
+        this.angleServo = hmap.angleServo;
+        this.currentAnglePos = ANGLE_DEFAULT_POS;
+        this.angleServo.setPosition(currentAnglePos);
         shooterPID = new PID(SHOOTER_KP, SHOOTER_KI, SHOOTER_KD, SHOOTER_KF);
     }
 
@@ -50,9 +62,17 @@ public class Shooter {
         settleTimer.reset();
     }
 
-    private void setIntakePower(double power) {
-        robot.intakeLeftMotor.setPower(power);
-        robot.intakeRightMotor.setPower(power);
+    public void setAngle(double position) {
+        currentAnglePos = Math.max(ANGLE_MIN_POS, Math.min(ANGLE_MAX_POS, position));
+        angleServo.setPosition(currentAnglePos);
+    }
+
+    public void adjustAngle(double delta) {
+        setAngle(currentAnglePos + delta);
+    }
+
+    public double getAngle() {
+        return currentAnglePos;
     }
 
     public void update(double targetTicksPerSec) {
@@ -62,7 +82,6 @@ public class Shooter {
 
         switch (shooterState) {
             case IDLE:
-                transfer.setPosition(TRANSFER_CLOSED_POS);
                 shooterPID.reset();
 
                 if (shootsRemaining > 0) {
@@ -71,9 +90,9 @@ public class Shooter {
                 break;
 
             case RAMPING:
-                // 1. Acelera el shooter con transfer cerrado e intake apagado
-                transfer.setPosition(TRANSFER_CLOSED_POS);
-                setIntakePower(0.0);
+                // 1. Acelera el shooter con transfer (intakeLeft) e intake apagados
+                transferMotor.setPower(0.0);
+                intakeMotor.setPower(0.0);
                 shooterPower = shooterPID.update(targetTicksPerSec, currentTicksPerSec);
 
                 boolean atTargetSpeed = Math.abs(targetTicksPerSec - currentTicksPerSec) <= SHOOTER_TOLERANCE_TICKS;
@@ -91,9 +110,9 @@ public class Shooter {
                 break;
 
             case SHOOTING:
-                // 2. Abre transfer y enciende intake por TIME_FOR_4_BALLS
-                transfer.setPosition(TRANSFER_OPEN_POS);
-                setIntakePower(1.0);
+                // 2. Activa transfer (intakeLeft) e intake (intakeRight) por TIME_FOR_4_BALLS
+                transferMotor.setPower(TRANSFER_POWER);
+                intakeMotor.setPower(INTAKERIGHT_POWER);
                 shooterPower = shooterPID.update(targetTicksPerSec, currentTicksPerSec);
 
                 if (stateTimer.milliseconds() >= TIME_FOR_4_BALLS) {
@@ -102,14 +121,15 @@ public class Shooter {
                 break;
 
             case INTAKE_SWEEP:
-                // 3. Cierra transfer, apaga shooter y deja el intake barriendo
-                transfer.setPosition(TRANSFER_CLOSED_POS);
-                setIntakePower(1.0);
+                // 3. Detiene transfer y shooter, deja intakeRight barriendo
+                transferMotor.setPower(0.0);
+                intakeMotor.setPower(INTAKERIGHT_POWER);
                 shooterPower = 0.0;
 
                 if (stateTimer.milliseconds() >= INTAKE_SWEEP_TIME_MS) {
                     shootsRemaining = 0;
-                    setIntakePower(0.0);
+                    transferMotor.setPower(0.0);
+                    intakeMotor.setPower(0.0);
                     transitionTo(ShooterState.IDLE);
                 }
                 break;
@@ -131,8 +151,10 @@ public class Shooter {
 
     public void stop() {
         shootsRemaining = 0;
-        setIntakePower(0.0);
         shooterPID.reset();
+        transferMotor.setPower(0.0);
+        intakeMotor.setPower(0.0);
+        robot.shooterMotor.setPower(0.0);
         transitionTo(ShooterState.IDLE);
     }
 }

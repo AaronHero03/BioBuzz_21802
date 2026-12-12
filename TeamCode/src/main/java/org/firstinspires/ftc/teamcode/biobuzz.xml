@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<Robot type="FirstInspires-FTC">
+    <LynxUsbDevice name="Control Hub Portal" serialNumber="(embedded)" parentModuleAddress="173">
+
+        <!-- CONTROL HUB (dirección fija 173) -->
+        <LynxModule name="Control Hub" port="173">
+            <!-- Motores del chasis (ajusta los puertos 0-3 según tu cableado) -->
+            <Motor name="lf" port="0" />
+            <Motor name="rf" port="1" />
+            <Motor name="lr" port="2" />
+            <Motor name="rr" port="3" />
+
+            <!-- Servos (ajusta puertos 0-5 o muévelos al Expansion Hub si están ahí) -->
+            <Servo name="angle" port="3" />
+            <Servo name="flowersLeft" port="4" />
+            <Servo name="flowersRight" port="5" />
+
+            <!-- goBILDA Pinpoint en I2C (cambia bus="1" al puerto I2C físico 1, 2 o 3 donde esté conectado; evita bus 0 por el IMU interno) -->
+            <!-- Los 2 pods de odometría van conectados directo a la placa Pinpoint, NO se declaran aquí -->
+            <goBILDAPinpoint name="pinpoint" port="1" bus="1" />
+        </LynxModule>
+
+        <!-- EXPANSION HUB (revisa que "port" coincida con su dirección, normalmente 2) -->
+        <LynxModule name="Expansion Hub 2" port="2">
+            <!-- Motores de subsistemas (ajusta los puertos 0-3 según tu cableado) -->
+            <Motor name="intakeRight" port="0" />
+            <Motor name="turret" port="1" />
+            <Motor name="shooter" port="2" />
+            <Motor name="intakeLeft" port="3" />
+        </LynxModule>
+
+    </LynxUsbDevice>
+</Robot>
