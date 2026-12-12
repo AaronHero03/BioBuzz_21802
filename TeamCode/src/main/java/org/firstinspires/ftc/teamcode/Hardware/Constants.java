@@ -33,10 +33,10 @@ public class Constants {
     public static double ANGLE_STEP = 0.05;
 
     // --- FLOWERS CONSTANTS ---
-    public static double FLOWERSLEFT_UP_POS = 0.0;
-    public static double FLOWERSRIGHT_UP_POS = 0.0;
-    public static double FLOWERSLEFT_DOWN_POS = 0.0;
-    public static double FLOWERSRIGHT_DOWN_POS = 0.0;
+    public static double FLOWERSLEFT_UP_POS = 0.44;
+    public static double FLOWERSRIGHT_UP_POS = 0.44;
+    public static double FLOWERSLEFT_DOWN_POS = 0.13;
+    public static double FLOWERSRIGHT_DOWN_POS = 0.13;
 
     // --- INTAKE (intakeRight) & TRANSFER (intakeLeft) CONSTANTS ---
     public static double TRANSFER_POWER = 1.0;

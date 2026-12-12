@@ -98,6 +98,8 @@ public class Hardware {
         angleServo = hwMap.get(Servo.class, "angle");
         flowersLeftServo = hwMap.get(Servo.class, "flowersLeft");
         flowersRightServo = hwMap.get(Servo.class, "flowersRight");
+        flowersLeftServo.setDirection(Servo.Direction.REVERSE);
+        flowersRightServo.setDirection(Servo.Direction.FORWARD);
 
         // Setup initial positions
         angleServo.setPosition(ANGLE_DEFAULT);

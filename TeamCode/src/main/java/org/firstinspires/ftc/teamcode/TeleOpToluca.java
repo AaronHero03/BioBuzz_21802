@@ -122,6 +122,17 @@ public class TeleOpToluca extends LinearOpMode {
                 }
                 shooter.update(targetTicksPerSec);
             }
+            // --- 7. FLOWER ---
+            if (gamepad1.right_bumper){
+                robot.flowersRightServo.setPosition(Constants.FLOWERSRIGHT_DOWN_POS);
+                robot.flowersLeftServo.setPosition(Constants.FLOWERSLEFT_DOWN_POS);
+            } else{
+                robot.flowersRightServo.setPosition(Constants.FLOWERSRIGHT_UP_POS);
+                robot.flowersLeftServo.setPosition(Constants.FLOWERSLEFT_UP_POS);
+            }
+
+            // --- 8. Torreta
+            robot.turretMotor.setPower(gamepad2.left_stick_x);
 
             // --- 6. TELEMETRÍA ---
             telemetry.addLine("=== SHOOTER & ANGLE ===");
