@@ -92,7 +92,7 @@ public class Hardware {
 
         intakeRightMotor = hwMap.get(DcMotorEx.class, "intakeRight");
         intakeRightMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        intakeRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        intakeRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
         // F. Servos init
         angleServo = hwMap.get(Servo.class, "angle");

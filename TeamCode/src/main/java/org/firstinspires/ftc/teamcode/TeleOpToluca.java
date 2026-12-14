@@ -1,12 +1,22 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.pedropathing.drivetrain.DrivePowers;
+import com.pedropathing.follower.Follower;
+import com.pedropathing.follower.ManualDrive;
+import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.Hardware.Constants;
 import org.firstinspires.ftc.teamcode.Hardware.Hardware;
 import org.firstinspires.ftc.teamcode.Subsystems.Intake;
+import org.firstinspires.ftc.teamcode.Subsystems.SavePos;
 import org.firstinspires.ftc.teamcode.Subsystems.Shooter;
+import org.firstinspires.ftc.teamcode.Subsystems.Turret;
+
+import com.pedropathing.follower.Follower;
+
+import org.firstinspires.ftc.teamcode.pedro.ConstantsPP;
 
 @TeleOp(name = "TELEOP", group = "Toluca")
 public class TeleOpToluca extends LinearOpMode {
@@ -15,8 +25,9 @@ public class TeleOpToluca extends LinearOpMode {
     private Intake intake;
     private Shooter shooter;
     private Turret turret;
+    private Follower follower;
 
-    private double targetTicksPerSec = 1300.0;
+    private double targetTicksPerSec = 1500.0;
     private double maxTicksRecorded = 0.0;
     private boolean lastLb = false;
     private boolean lastRb = false;
@@ -31,44 +42,36 @@ public class TeleOpToluca extends LinearOpMode {
         turret = new Turret();
 
         robot.init(hardwareMap);
+        follower = ConstantsPP.create(hardwareMap);
         intake.init(robot);
         shooter.init(robot);
-        turret.init(robot);
+        turret.init(robot, follower);
 
         telemetry.addLine("Listo - Chasis, Intake, Transfer (intakeLeft), Shooter, Turret y Angle");
         telemetry.update();
 
         waitForStart();
 
+        follower.setPose(SavePos.autonomousEndPose);
+        follower.update();
+
         while (opModeIsActive()) {
             // --- 1. CHASIS MECANUM (Gamepad 1) ---
-            double drive = -gamepad1.left_stick_y;
-            double strafe = -gamepad1.left_stick_x;
-            double turn = -gamepad1.right_stick_x;
-
-            double lfPower = drive + strafe + turn;
-            double lrPower = drive - strafe + turn;
-            double rfPower = drive - strafe - turn;
-            double rrPower = drive + strafe - turn;
-
-            double max = Math.max(
-                    1.0,
-                    Math.max(
-                            Math.max(Math.abs(lfPower), Math.abs(lrPower)),
-                            Math.max(Math.abs(rfPower), Math.abs(rrPower))
-                    )
+            DrivePowers powers = ManualDrive.fieldCentric(
+                    -gamepad1.left_stick_y,
+                    gamepad1.left_stick_x,
+                    gamepad1.right_stick_x,
+                    follower.pose().heading()
             );
-
-            robot.leftFront.setPower(lfPower / max);
-            robot.leftRear.setPower(lrPower / max);
-            robot.rightFront.setPower(rfPower / max);
-            robot.rightRear.setPower(rrPower / max);
+            ManualDrive.driveOrHold(follower, powers);
+            follower.update();
+            Pose position = follower.pose();
 
             // --- 2. INTAKE Y TRANSFER MANUAL (solo cuando el shooter no está disparando) ---
             if (!shooter.isBusy()) {
                 if (gamepad1.right_trigger>0.2) {
                     intake.setIntakeState(Intake.IntakeState.ON);
-                } else if (gamepad1..left_trigger>0.2) {
+                } else if (gamepad1.left_trigger>0.2) {
                     intake.setIntakeState(Intake.IntakeState.REVERSE);
                 } else {
                     intake.setIntakeState(Intake.IntakeState.OFF);
@@ -135,8 +138,8 @@ public class TeleOpToluca extends LinearOpMode {
             }
 
             // --- 8. Torreta
-            if (gamepad2.dpad_right) turret.setState(AUTO_AIM);
-            else if (gamepad2.dpad_left) turret.setManualPower(gamepad2.left_stick_x/2);
+            //if (gamepad2.dpad_right) turret.setState(AUTO_AIM);
+            //else if (gamepad2.dpad_left) turret.setManualPower(gamepad2.left_stick_x/2);
 
             // --- 6. TELEMETRÍA ---
             telemetry.addLine("=== SHOOTER & ANGLE ===");
@@ -151,6 +154,11 @@ public class TeleOpToluca extends LinearOpMode {
             telemetry.addLine("=== INTAKE & TRANSFER ===");
             telemetry.addData("Intake State (G1 A/B/Y)", intake.intakeState);
             telemetry.addData("Transfer Power (G2 RT/LT)", "%.2f", robot.intakeLeftMotor.getPower());
+
+            telemetry.addLine("=== CHASIS & POSITION");
+            telemetry.addData("X Position:", position.x());
+            telemetry.addData("YPosition", position.y());
+            telemetry.addData("Heading:", Math.toDegrees(position.heading()));
             telemetry.update();
         }
     }
