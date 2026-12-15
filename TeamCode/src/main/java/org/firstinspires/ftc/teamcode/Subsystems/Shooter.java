@@ -5,6 +5,7 @@ import static org.firstinspires.ftc.teamcode.Hardware.Constants.ANGLE_MAX_POS;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.ANGLE_MIN_POS;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.INTAKERIGHT_POWER;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.INTAKE_SWEEP_TIME_MS;
+import static org.firstinspires.ftc.teamcode.Hardware.Constants.NOMINAL_VOLTAGE;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_KD;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_KF;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_KI;
@@ -53,7 +54,7 @@ public class Shooter {
         this.angleServo = hmap.angleServo;
         this.currentAnglePos = ANGLE_DEFAULT_POS;
         this.angleServo.setPosition(currentAnglePos);
-        shooterPID = new PID(SHOOTER_KP, SHOOTER_KI, SHOOTER_KD, SHOOTER_KF);
+        shooterPID = new PID(SHOOTER_KP, SHOOTER_KI, SHOOTER_KD, SHOOTER_KF, 0.0, 1.0);
     }
 
     private void transitionTo(ShooterState nextState) {
@@ -75,7 +76,14 @@ public class Shooter {
         return currentAnglePos;
     }
 
+    private double applyVoltageCompensation(double rawPower) {
+        double batteryVoltage = robot.getBatteryVoltage();
+        double voltageScale = (batteryVoltage > 1.0) ? (NOMINAL_VOLTAGE / batteryVoltage) : 1.0;
+        return Math.max(0.0, Math.min(1.0, rawPower * voltageScale));
+    }
+
     public void update(double targetTicksPerSec) {
+        shooterPID.setCoefficients(SHOOTER_KP, SHOOTER_KI, SHOOTER_KD, SHOOTER_KF);
         currentTicksPerSec = robot.shooterMotor.getVelocity();
         this.shooterTargetTicksPerSec = targetTicksPerSec;
         double shooterPower = 0.0;
@@ -93,7 +101,9 @@ public class Shooter {
                 // 1. Acelera el shooter con transfer (intakeLeft) e intake apagados
                 transferMotor.setPower(0.0);
                 intakeMotor.setPower(0.0);
-                shooterPower = shooterPID.update(targetTicksPerSec, currentTicksPerSec);
+                shooterPower = applyVoltageCompensation(
+                        shooterPID.update(targetTicksPerSec, currentTicksPerSec)
+                );
 
                 boolean atTargetSpeed = Math.abs(targetTicksPerSec - currentTicksPerSec) <= SHOOTER_TOLERANCE_TICKS;
                 if (!atTargetSpeed) {
@@ -113,7 +123,9 @@ public class Shooter {
                 // 2. Activa transfer (intakeLeft) e intake (intakeRight) por TIME_FOR_4_BALLS
                 transferMotor.setPower(TRANSFER_POWER);
                 intakeMotor.setPower(INTAKERIGHT_POWER);
-                shooterPower = shooterPID.update(targetTicksPerSec, currentTicksPerSec);
+                shooterPower = applyVoltageCompensation(
+                        shooterPID.update(targetTicksPerSec, currentTicksPerSec)
+                );
 
                 if (stateTimer.milliseconds() >= TIME_FOR_4_BALLS) {
                     transitionTo(ShooterState.INTAKE_SWEEP);
@@ -136,6 +148,10 @@ public class Shooter {
         }
 
         robot.shooterMotor.setPower(shooterPower);
+    }
+
+    public double getPower(){
+        return robot.shooterMotor.getPower();
     }
 
     public void fireShots(int numberOfShots) {

@@ -13,6 +13,8 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import java.util.List;
 
@@ -35,6 +37,12 @@ public class Hardware {
 
     // Hubs (For reading optimization)
     private List<LynxModule> allHubs;
+
+    // Battery Voltage Sensor (cached periodically to avoid loop overhead)
+    public VoltageSensor batteryVoltageSensor;
+    private final ElapsedTime voltageTimer = new ElapsedTime();
+    private double cachedBatteryVoltage = Constants.NOMINAL_VOLTAGE;
+    private static final double VOLTAGE_CACHE_MS = 250.0;
 
     // Hardware Constants
     // Angle
@@ -108,6 +116,33 @@ public class Hardware {
 
         // G. Pinpoint (optional safe lookup)
         pinpoint = hwMap.tryGet(GoBildaPinpointDriver.class, "pinpoint");
+
+        // H. Battery Voltage Sensor
+        batteryVoltageSensor = null;
+        for (VoltageSensor sensor : hwMap.voltageSensor) {
+            if (sensor != null) {
+                batteryVoltageSensor = sensor;
+                break;
+            }
+        }
+        voltageTimer.reset();
+        cachedBatteryVoltage = readRawBatteryVoltage();
+    }
+
+    private double readRawBatteryVoltage() {
+        if (batteryVoltageSensor == null) {
+            return Constants.NOMINAL_VOLTAGE;
+        }
+        double v = batteryVoltageSensor.getVoltage();
+        return (v > 1.0) ? v : Constants.NOMINAL_VOLTAGE;
+    }
+
+    public double getBatteryVoltage() {
+        if (voltageTimer.milliseconds() >= VOLTAGE_CACHE_MS) {
+            cachedBatteryVoltage = readRawBatteryVoltage();
+            voltageTimer.reset();
+        }
+        return cachedBatteryVoltage;
     }
 
     private void configureDriveMotors() {
