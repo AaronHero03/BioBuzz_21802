@@ -23,23 +23,28 @@ public class Constants {
     public static double INTAKE_SWEEP_TIME_MS = 450.0;
 
     // Turret Safety in deg (límite físico -180..180, soft limit -90..90)
-    public static double TURRET_MAX_LEFT_DEG = 90.0;
-    public static double TURRET_MAX_RIGHT_DEG = -90.0;
+    public static double TURRET_MAX_LEFT_DEG = 120.0;
+    public static double TURRET_MAX_RIGHT_DEG = -120.0;
+
+    // Offset opcional si el shooter/torreta apunta con desfase respecto al frente del chasis (0 = frente, 180 = atrás)
+    public static double SHOOTER_HEADING_OFFSET_DEG = 0.0;
 
     // Turret PID (posición angular en grados; kF en 0 porque PID usa kf*target)
-    public static double TURRET_KP = 0.015;
+    public static double TURRET_KP = 0.02;
     public static double TURRET_KI = 0.0;
     public static double TURRET_KD = 0.0;
     public static double TURRET_KF = 0.0;
-    public static double TURRET_MAX_POWER = 0.35;
+    public static double TURRET_MIN_POWER = 0.08;
+    public static double TURRET_MAX_POWER = 0.5;
     public static double TURRET_MANUAL_POWER = 0.3;
     public static double TURRET_TOLERANCE_DEG = 1.5;
     public static double TURRET_TRIM_DEG_PER_SEC = 20.0;
 
     // Robot Auto-Aim PID (giro del chasis completo hacia el objetivo)
-    public static double ROBOT_AIM_KP = 0.02;
+    public static double ROBOT_AIM_KP = 0.025;
     public static double ROBOT_AIM_KI = 0.0;
     public static double ROBOT_AIM_KD = 0.001;
+    public static double ROBOT_AIM_MIN_TURN_POWER = 0.12;
     public static double ROBOT_AIM_MAX_TURN_POWER = 0.6;
     public static double ROBOT_AIM_TOLERANCE_DEG = 2.0;
     public static double ROBOT_AIM_TRIM_DEG_PER_SEC = 20.0;
@@ -48,14 +53,14 @@ public class Constants {
     public static double BASKET_SPLIT_Y = 72.0;
 
     // Coordenadas de objetivos en el campo (Pedro Pathing, pulgadas [0..144])
-    public static double LOW_BLUE_X = 77.0;
-    public static double LOW_BLUE_Y = 55.0;
-    public static double HIGH_BLUE_X = 77.0;
-    public static double HIGH_BLUE_Y = 80.0;
-    public static double LOW_RED_X = 64.0;
-    public static double LOW_RED_Y = 56.0;
-    public static double HIGH_RED_X = 64.0;
-    public static double HIGH_RED_Y = 82.0;
+    public static double LOW_BLUE_X = 83.0;
+    public static double LOW_BLUE_Y = 54.0;
+    public static double HIGH_BLUE_X = 83.0;
+    public static double HIGH_BLUE_Y = 81.0;
+    public static double LOW_RED_X = 56.0;
+    public static double LOW_RED_Y = 57.0;
+    public static double HIGH_RED_X = 56.0;
+    public static double HIGH_RED_Y = 86.0;
 
     // Poses de calibración en las Flowers (pulgadas y grados)
     public static double RED_FLOWER_X = 8.0;
@@ -64,6 +69,14 @@ public class Constants {
     public static double BLUE_FLOWER_X = 132.0;
     public static double BLUE_FLOWER_Y = 110.0;
     public static double BLUE_FLOWER_HEADING_DEG = 180.0;
+
+    // Poses por defecto al iniciar TeleOp sin Autónomo previo (pulgadas y grados)
+    public static double RED_DEFAULT_X = 59.0;
+    public static double RED_DEFAULT_Y = 9.5;
+    public static double RED_DEFAULT_HEADING_DEG = 90.0;
+    public static double BLUE_DEFAULT_X = 82.7;
+    public static double BLUE_DEFAULT_Y = 133.0;
+    public static double BLUE_DEFAULT_HEADING_DEG = 270.0;
 
     // --- SHOOTER ANGLE (HOOD) CONSTANTS ---
     public static double ANGLE_MIN_POS = 0.1;

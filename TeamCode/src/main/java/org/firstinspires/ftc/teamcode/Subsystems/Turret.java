@@ -1,11 +1,13 @@
 package org.firstinspires.ftc.teamcode.Subsystems;
 
+import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_HEADING_OFFSET_DEG;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_KD;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_KI;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_KP;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_MAX_LEFT_DEG;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_MAX_POWER;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_MAX_RIGHT_DEG;
+import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_MIN_POWER;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_TOLERANCE_DEG;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_TRIM_DEG_PER_SEC;
 
@@ -106,7 +108,6 @@ public class Turret {
         turretAngle = 0.0;
         goalAngle = 0.0;
         aimTrimDeg = 0.0;
-        PoseStorage.Ang = 0.0;
         if (turretPID != null) {
             turretPID.reset();
         }
@@ -126,13 +127,13 @@ public class Turret {
         // 0. Sincronizar coeficientes desde Slothboard Dashboard (@Config)
         turretPID.setCoefficients(TURRET_KP, TURRET_KI, TURRET_KD, 0.0);
 
-        // 1. Obtener ángulo actual del encoder en grados y persistirlo en PoseStorage
+        // 1. Obtener ángulo actual del encoder en grados
         turretAngle = tickstoangle(torreta.getCurrentPosition()) + offset;
-        PoseStorage.Ang = turretAngle;
 
         double minLimit = Math.min(TURRET_MAX_RIGHT_DEG, TURRET_MAX_LEFT_DEG);
         double maxLimit = Math.max(TURRET_MAX_RIGHT_DEG, TURRET_MAX_LEFT_DEG);
         double maxPower = Math.max(0.0, Math.min(1.0, Math.abs(TURRET_MAX_POWER)));
+        double minPower = Math.max(0.0, Math.min(maxPower, Math.abs(TURRET_MIN_POWER)));
 
         switch (state) {
             case AUTO_AIM:
@@ -159,20 +160,23 @@ public class Turret {
                 if (distance > MIN_TARGET_DISTANCE_IN) {
                     absoluteAngle = Math.toDegrees(Math.atan2(deltaY, deltaX));
 
-                    // 3. Compensar heading del robot y aplicar el trim fino acumulado durante el match
-                    double robotHeadingDeg = Math.toDegrees(pose.heading());
+                    // 3. Compensar heading del robot (+ offset de montaje) y aplicar el trim fino acumulado
+                    double robotHeadingDeg = Math.toDegrees(pose.heading()) + SHOOTER_HEADING_OFFSET_DEG;
                     double targetRelativeAngle = norm(absoluteAngle - robotHeadingDeg) + aimTrimDeg;
 
                     // 4. Aplicar Soft Limits [-90, +90] para proteger los cables
                     goalAngle = Math.max(minLimit, Math.min(maxLimit, targetRelativeAngle));
                 }
 
-                // 5. Calcular potencia PID con deadband y tope de potencia segura
+                // 5. Calcular potencia PID con deadband, potencia mínima contra fricción y tope máximo
                 double errorDeg = goalAngle - turretAngle;
                 if (Math.abs(errorDeg) <= Math.abs(TURRET_TOLERANCE_DEG)) {
                     power = 0.0;
                 } else {
                     double rawPower = turretPID.update(goalAngle, turretAngle);
+                    if (Math.abs(rawPower) < minPower) {
+                        rawPower = Math.copySign(minPower, errorDeg);
+                    }
                     power = Math.max(-maxPower, Math.min(maxPower, rawPower));
                 }
                 break;

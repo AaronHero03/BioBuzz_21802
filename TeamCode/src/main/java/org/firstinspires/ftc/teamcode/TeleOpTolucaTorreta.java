@@ -50,26 +50,61 @@ public class TeleOpTolucaTorreta extends LinearOpMode {
         shooter.init(robot);
 
         follower = ConstantsPP.create(hardwareMap);
-        follower.setPose(PoseStorage.currentPose);
-
         turret.init(robot, follower);
         poseCalibrator.init(follower);
 
         dashboard = FtcDashboard.getInstance();
         dashboardDrawing = new DashboardDrawing();
 
-        // Selección de alianza durante INIT (B = ROJA, X = AZUL)
+        // Esperar 1s a que el GoBilda Pinpoint termine de calibrar su IMU antes de escribir la pose inicial
+        telemetry.addLine("Calibrando IMU de Pinpoint (1s, NO mover el robot)...");
+        telemetry.update();
+        sleep(1000);
+
+        boolean usingAutoPose = PoseStorage.hasAutoPose();
+        Pose startPose = PoseStorage.getStartPose(alliance);
+        poseCalibrator.applyPoseReliably(startPose);
+
+        // Selección de alianza durante INIT (B = ROJA, X = AZUL, Y = forzar Pose Default de tu alianza)
         while (!isStarted() && !isStopRequested()) {
-            if (gamepad1.b || gamepad2.b) {
+            if ((gamepad1.b || gamepad2.b) && alliance != AimTarget.Alliance.RED) {
                 alliance = AimTarget.Alliance.RED;
-            } else if (gamepad1.x || gamepad2.x) {
+                if (!usingAutoPose) {
+                    startPose = alliance.getDefaultStartPose();
+                    poseCalibrator.applyPoseReliably(startPose);
+                }
+            } else if ((gamepad1.x || gamepad2.x) && alliance != AimTarget.Alliance.BLUE) {
                 alliance = AimTarget.Alliance.BLUE;
+                if (!usingAutoPose) {
+                    startPose = alliance.getDefaultStartPose();
+                    poseCalibrator.applyPoseReliably(startPose);
+                }
+            }
+            if (gamepad1.y || gamepad2.y) {
+                usingAutoPose = false;
+                PoseStorage.resetToDefault();
+                startPose = alliance.getDefaultStartPose();
+                poseCalibrator.applyPoseReliably(startPose);
+                turret.zeroHere();
             }
 
+            follower.update();
             Pose initPose = follower.pose();
+            AimTarget previewTarget = AimTarget.forAllianceAndPose(alliance, initPose);
+
+            if (dashboard != null) {
+                TelemetryPacket packet = new TelemetryPacket();
+                dashboardDrawing.drawRobot(packet, initPose);
+                packet.put("Alliance", alliance.name());
+                packet.put("Aim Target", previewTarget.name());
+                dashboard.sendTelemetryPacket(packet);
+            }
+
             telemetry.addLine("=== TOLUCA (2P) - AUTO-TRACK TORRETA ===");
-            telemetry.addLine("SELECCIONA ALIANZA: [B] = ROJA | [X] = AZUL");
+            telemetry.addLine("ALIANZA: [B] = ROJA | [X] = AZUL | [Y] = Pose Default");
             telemetry.addData("Alianza seleccionada", alliance);
+            telemetry.addData("Canasta inicial", "%s (%.0f, %.0f)",
+                    previewTarget.name(), previewTarget.getX(), previewTarget.getY());
             telemetry.addData("Flower calibración (G1 BACK)", alliance.getFlowerName());
             telemetry.addData("Pose inicial", "(%.1f, %.1f, %.1f°)",
                     initPose.x(), initPose.y(), Math.toDegrees(initPose.heading()));
@@ -78,6 +113,14 @@ public class TeleOpTolucaTorreta extends LinearOpMode {
         }
 
         waitForStart();
+        if (opModeIsActive()) {
+            if (PoseStorage.isZeroPose(follower.pose())) {
+                poseCalibrator.applyPoseReliably(startPose);
+            }
+            // Opción B: consumir la pose heredada del Autónomo al iniciar PLAY
+            PoseStorage.resetToDefault();
+        }
+        lastG1Back = gamepad1.back;
 
         while (opModeIsActive()) {
             // --- 0. RESTABLECER POSE EN FLOWER DE TU ALIANZA (G1 BACK) ---
@@ -95,7 +138,6 @@ public class TeleOpTolucaTorreta extends LinearOpMode {
             follower.update();
 
             Pose currentPose = follower.pose();
-            PoseStorage.currentPose = currentPose;
 
             // Objetivo dinámico según alianza elegida en INIT y lado Y del campo (Y >= 72 HIGH, Y < 72 LOW)
             AimTarget currentTarget = AimTarget.forAllianceAndPose(alliance, currentPose);

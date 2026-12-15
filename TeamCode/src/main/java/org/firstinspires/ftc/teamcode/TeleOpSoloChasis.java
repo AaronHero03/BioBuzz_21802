@@ -51,26 +51,61 @@ public class TeleOpSoloChasis extends LinearOpMode {
         shooter.init(robot);
 
         follower = ConstantsPP.create(hardwareMap);
-        follower.setPose(PoseStorage.currentPose);
-
         turret.init(robot, follower);
         robotAutoAim.init(follower);
 
         dashboard = FtcDashboard.getInstance();
         dashboardDrawing = new DashboardDrawing();
 
-        // Selección de alianza durante INIT (B = ROJA, X = AZUL)
+        // Esperar 1s a que el GoBilda Pinpoint termine de calibrar su IMU antes de escribir la pose inicial
+        telemetry.addLine("Calibrando IMU de Pinpoint (1s, NO mover el robot)...");
+        telemetry.update();
+        sleep(1000);
+
+        boolean usingAutoPose = PoseStorage.hasAutoPose();
+        Pose startPose = PoseStorage.getStartPose(alliance);
+        robotAutoAim.applyPoseReliably(startPose);
+
+        // Selección de alianza durante INIT (B = ROJA, X = AZUL, Y = forzar Pose Default de tu alianza)
         while (!isStarted() && !isStopRequested()) {
-            if (gamepad1.b || gamepad2.b) {
+            if ((gamepad1.b || gamepad2.b) && alliance != AimTarget.Alliance.RED) {
                 alliance = AimTarget.Alliance.RED;
-            } else if (gamepad1.x || gamepad2.x) {
+                if (!usingAutoPose) {
+                    startPose = alliance.getDefaultStartPose();
+                    robotAutoAim.applyPoseReliably(startPose);
+                }
+            } else if ((gamepad1.x || gamepad2.x) && alliance != AimTarget.Alliance.BLUE) {
                 alliance = AimTarget.Alliance.BLUE;
+                if (!usingAutoPose) {
+                    startPose = alliance.getDefaultStartPose();
+                    robotAutoAim.applyPoseReliably(startPose);
+                }
+            }
+            if (gamepad1.y || gamepad2.y) {
+                usingAutoPose = false;
+                PoseStorage.resetToDefault();
+                startPose = alliance.getDefaultStartPose();
+                robotAutoAim.applyPoseReliably(startPose);
+                turret.zeroHere();
             }
 
+            follower.update();
             Pose initPose = follower.pose();
+            AimTarget previewTarget = AimTarget.forAllianceAndPose(alliance, initPose);
+
+            if (dashboard != null) {
+                TelemetryPacket packet = new TelemetryPacket();
+                dashboardDrawing.drawRobot(packet, initPose);
+                packet.put("Alliance", alliance.name());
+                packet.put("Aim Target", previewTarget.name());
+                dashboard.sendTelemetryPacket(packet);
+            }
+
             telemetry.addLine("=== SOLO - AUTO-TRACK FULL CHASIS ===");
-            telemetry.addLine("SELECCIONA ALIANZA: [B] = ROJA | [X] = AZUL");
+            telemetry.addLine("ALIANZA: [B] = ROJA | [X] = AZUL | [Y] = Pose Default");
             telemetry.addData("Alianza seleccionada", alliance);
+            telemetry.addData("Canasta inicial", "%s (%.0f, %.0f)",
+                    previewTarget.name(), previewTarget.getX(), previewTarget.getY());
             telemetry.addData("Flower calibración (BACK)", alliance.getFlowerName());
             telemetry.addData("Pose inicial", "(%.1f, %.1f, %.1f°)",
                     initPose.x(), initPose.y(), Math.toDegrees(initPose.heading()));
@@ -79,6 +114,13 @@ public class TeleOpSoloChasis extends LinearOpMode {
         }
 
         waitForStart();
+        if (opModeIsActive()) {
+            if (PoseStorage.isZeroPose(follower.pose())) {
+                robotAutoAim.applyPoseReliably(startPose);
+            }
+            // Opción B: consumir la pose heredada del Autónomo al iniciar PLAY
+            PoseStorage.resetToDefault();
+        }
         lastA = gamepad1.a;
         lastB = gamepad1.b;
         lastBack = gamepad1.back;
@@ -124,7 +166,6 @@ public class TeleOpSoloChasis extends LinearOpMode {
             turret.update();
 
             Pose currentPose = follower.pose();
-            PoseStorage.currentPose = currentPose;
             currentTarget = AimTarget.forAllianceAndPose(alliance, currentPose);
 
             // --- 2. INTAKE TOGGLE (A = ON/OFF, B = REVERSE/OFF) ---

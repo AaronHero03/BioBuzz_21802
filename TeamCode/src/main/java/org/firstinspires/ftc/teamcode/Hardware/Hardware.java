@@ -86,6 +86,7 @@ public class Hardware {
 
         // D. Turret init
         turretMotor = hwMap.get(DcMotorEx.class, "turret");
+        turretMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
         // Reset encoder for a zero relative
         turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);

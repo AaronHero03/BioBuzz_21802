@@ -36,6 +36,21 @@ public enum AimTarget {
         public String getFlowerName() {
             return (this == RED) ? "RedFlower" : "BlueFlower";
         }
+
+        public Pose getDefaultStartPose() {
+            if (this == RED) {
+                return new Pose(
+                        Constants.RED_DEFAULT_X,
+                        Constants.RED_DEFAULT_Y,
+                        Math.toRadians(Constants.RED_DEFAULT_HEADING_DEG)
+                );
+            }
+            return new Pose(
+                    Constants.BLUE_DEFAULT_X,
+                    Constants.BLUE_DEFAULT_Y,
+                    Math.toRadians(Constants.BLUE_DEFAULT_HEADING_DEG)
+            );
+        }
     }
 
     private final Alliance alliance;
