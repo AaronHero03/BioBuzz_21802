@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.Subsystems;
 
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.INTAKERIGHT_POWER;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.INTAKERIGHT_REVERSE_POWER;
+import static org.firstinspires.ftc.teamcode.Hardware.Constants.TRANSFER_POWER;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TRANSFER_REVERSE_POWER;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
