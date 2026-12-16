@@ -6,7 +6,7 @@ import com.acmerobotics.dashboard.config.Config;
 public class Constants {
 
     // --- SHOOTER CONSTANTS (en ticks/seg) ---
-    public static double SHOOTER_TARGET_TICKS_PER_SEC = 1500.0;
+    public static double SHOOTER_TARGET_TICKS_PER_SEC = 1600.0;
     public static double SHOOTER_TOLERANCE_TICKS = 40.0;   // Banda permitida alrededor del target
     public static double SHOOTER_SETTLE_TIME_MS = 150.0;   // Tiempo continuo en velocidad antes de abrir transfer
     public static double SHOOTER_RAMP_TIME_MS = 3000.0;     // Tiempo máximo de espera antes de abrir transfer por respaldo

@@ -201,7 +201,7 @@ public class TeleOpSoloChasis extends LinearOpMode {
             // --- 4. SHOOTER (RT dispara, LT cancela) ---
             if (gamepad1.right_trigger > 0.2) {
                 intake.setIntakeState(Intake.IntakeState.OFF);
-                shooter.fireShots(1);
+                shooter.fireShots();
             }
             if (gamepad1.left_trigger > 0.2) {
                 shooter.stop();

@@ -2,9 +2,9 @@ package org.firstinspires.ftc.teamcode.Subsystems;
 
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.INTAKERIGHT_POWER;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.INTAKERIGHT_REVERSE_POWER;
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.TRANSFER_POWER;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TRANSFER_REVERSE_POWER;
 
+import com.pedropathing.ivy.Command;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
 import org.firstinspires.ftc.teamcode.Hardware.Hardware;
@@ -47,8 +47,9 @@ public class Intake {
         }
     }
 
-    public void setIntakeState(IntakeState state) {
+    public Command setIntakeState(IntakeState state) {
         this.intakeState = state;
+        return null;
     }
 
     public boolean isBusy() {

@@ -12,6 +12,7 @@ import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_TOLERANCE
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_TRIM_DEG_PER_SEC;
 
 import com.pedropathing.follower.Follower;
+import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -72,10 +73,11 @@ public class Turret {
         }
     }
 
-    public void setTarget(double x, double y) {
+    public Command setTarget(double x, double y) {
         this.aimTarget = null;
         this.targetx = x;
         this.targety = y;
+        return null;
     }
 
     public AimTarget getAimTarget() {
@@ -113,7 +115,7 @@ public class Turret {
         }
     }
 
-    public void update() {
+    public Command update() {
         double rawDt = loopTimer.seconds();
         loopTimer.reset();
         if (rawDt > 0.0) {
@@ -121,7 +123,7 @@ public class Turret {
         }
 
         if (torreta == null || turretPID == null) {
-            return;
+            return null;
         }
 
         // 0. Sincronizar coeficientes desde Slothboard Dashboard (@Config)
@@ -200,6 +202,7 @@ public class Turret {
         }
 
         torreta.setPower(power);
+        return null;
     }
 
     public boolean isOnTarget() {

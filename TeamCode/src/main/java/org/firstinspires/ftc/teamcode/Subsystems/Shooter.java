@@ -16,6 +16,7 @@ import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_TOLERANC
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TIME_FOR_4_BALLS;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TRANSFER_POWER;
 
+import com.pedropathing.ivy.Command;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -154,11 +155,12 @@ public class Shooter {
         return robot.shooterMotor.getPower();
     }
 
-    public void fireShots(int numberOfShots) {
+    public Command fireShots() {
         if (shooterState == ShooterState.IDLE) {
-            this.shootsRemaining = numberOfShots;
+            this.shootsRemaining = 1;
             transitionTo(ShooterState.RAMPING);
         }
+        return null;
     }
 
     public boolean isBusy() {

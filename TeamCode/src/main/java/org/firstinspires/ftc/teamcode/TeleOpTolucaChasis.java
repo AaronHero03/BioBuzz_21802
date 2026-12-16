@@ -206,7 +206,7 @@ public class TeleOpTolucaChasis extends LinearOpMode {
             } else {
                 if (gamepad2.right_trigger > 0.2) {
                     intake.setIntakeState(Intake.IntakeState.OFF);
-                    shooter.fireShots(1);
+                    shooter.fireShots();
                 }
                 if (gamepad2.left_trigger > 0.2) {
                     shooter.stop();
