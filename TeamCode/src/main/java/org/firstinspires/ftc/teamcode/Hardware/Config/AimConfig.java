@@ -9,10 +9,10 @@ public class AimConfig {
     // --- TORRETA ---
     public static double TURRET_MAX_LEFT_DEG = 90.0;
     public static double TURRET_MAX_RIGHT_DEG = -90.0;
-    public static double TURRET_KP = 0.02;
-    public static double TURRET_KI = 0.0;
-    public static double TURRET_KD = 0.0;
-    public static double TURRET_KS = 0.0;
+    public static double TURRET_KP = 0.18603;
+    public static double TURRET_KI = 0.00001;
+    public static double TURRET_KD = 0.00640;
+    public static double TURRET_KS = 0.00130;
     public static double TURRET_MIN_POWER = 0.08;
     public static double TURRET_MAX_POWER = 0.5;
     public static double TURRET_MANUAL_POWER = 0.3;

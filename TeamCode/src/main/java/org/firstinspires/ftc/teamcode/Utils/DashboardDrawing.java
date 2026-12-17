@@ -9,6 +9,8 @@ import com.pedropathing.math.Pose;
  * sobre el campo de Slothboard / FTC Dashboard.
  */
 public class DashboardDrawing {
+    private static final String BIOBUZZ_FIELD_IMAGE = "/images/BiobuzzField.png";
+    private static final double FIELD_SIZE_INCHES = 144.0;
     private static final double FIELD_HALF_SIZE_INCHES = 72.0;
     private static final double DEFAULT_ROBOT_RADIUS_INCHES = 9.0;
     private static final String DEFAULT_ROBOT_COLOR = "#3F51B5";
@@ -25,6 +27,31 @@ public class DashboardDrawing {
     public DashboardDrawing(double robotRadius, String robotColor) {
         this.robotRadius = robotRadius;
         this.robotColor = robotColor;
+    }
+
+    /**
+     * Crea un TelemetryPacket con el fondo del campo de BioBuzz (/images/BiobuzzField.png)
+     * en lugar del fondo por defecto (decode.webp).
+     */
+    public TelemetryPacket createPacket() {
+        TelemetryPacket packet = new TelemetryPacket(false);
+        drawFieldBackground(packet);
+        return packet;
+    }
+
+    /**
+     * Dibuja la imagen del campo de BioBuzz y la cuadrícula de 6x6 cuadros sobre packet.field().
+     */
+    public void drawFieldBackground(TelemetryPacket packet) {
+        if (packet == null) {
+            return;
+        }
+        Canvas field = packet.field();
+        field.clear();
+        field.setAlpha(0.55);
+        field.drawImage(BIOBUZZ_FIELD_IMAGE, 0, 0, FIELD_SIZE_INCHES, FIELD_SIZE_INCHES);
+        field.setAlpha(1.0);
+        field.drawGrid(0, 0, FIELD_SIZE_INCHES, FIELD_SIZE_INCHES, 7, 7);
     }
 
     /**

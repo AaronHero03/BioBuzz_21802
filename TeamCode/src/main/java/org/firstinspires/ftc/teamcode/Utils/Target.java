@@ -3,10 +3,10 @@ package org.firstinspires.ftc.teamcode.Utils;
 import com.pedropathing.math.Pose;
 
 public enum Target {
-    HIGH_RED(57.8, 82.3),
-    LOW_RED(57.8, 56.17),
-    HIGH_BLUE(83.0, 81.0),
-    LOW_BLUE(83.0, 54.0);
+    HIGH_RED(58, 84),
+    LOW_RED(58, 62),
+    HIGH_BLUE(84.0, 84.0),
+    LOW_BLUE(84.0, 62.0);
 
     private final double x;
     private final double y;

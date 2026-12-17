@@ -115,7 +115,7 @@ public class TeleOpDuo extends OpMode {
         currentTarget = Target.autoTarget(alliance, initPose);
 
         if (dashboard != null) {
-            TelemetryPacket packet = new TelemetryPacket();
+            TelemetryPacket packet = dashboardDrawing.createPacket();
             dashboardDrawing.drawRobot(packet, initPose);
             packet.put("Alliance", alliance.name());
             dashboard.sendTelemetryPacket(packet);
@@ -255,7 +255,7 @@ public class TeleOpDuo extends OpMode {
         double batteryVoltage = robot.getBatteryVoltage();
 
         if (dashboard != null) {
-            TelemetryPacket packet = new TelemetryPacket();
+            TelemetryPacket packet = dashboardDrawing.createPacket();
             dashboardDrawing.drawRobot(packet, currentPose);
             dashboardDrawing.drawTarget(packet, currentPose, currentTarget);
             dashboardDrawing.drawTurretAim(packet, currentPose, autoAim.getTurretAngle());
