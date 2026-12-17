@@ -5,12 +5,15 @@ import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.pedropathing.math.Pose;
 
 /**
- * Utilidad para dibujar el robot de Pedro Pathing sobre el campo de Slothboard / FTC Dashboard.
+ * Utilidad para dibujar el robot, el target y la dirección de apuntado de la torreta
+ * sobre el campo de Slothboard / FTC Dashboard.
  */
 public class DashboardDrawing {
     private static final double FIELD_HALF_SIZE_INCHES = 72.0;
     private static final double DEFAULT_ROBOT_RADIUS_INCHES = 9.0;
     private static final String DEFAULT_ROBOT_COLOR = "#3F51B5";
+    private static final String TARGET_LINE_COLOR = "#FF9800"; // Naranja
+    private static final String TURRET_LINE_COLOR = "#4CAF50"; // Verde
 
     private final double robotRadius;
     private final String robotColor;
@@ -33,8 +36,6 @@ public class DashboardDrawing {
             return;
         }
 
-        // Pedro Pathing: (0,0) esquina inferior izquierda, +X derecha, +Y arriba, heading 0 = +X
-        // Slothboard/FTC Dashboard: (0,0) centro del campo, +X arriba, +Y izquierda
         double dashX = pose.y() - FIELD_HALF_SIZE_INCHES;
         double dashY = FIELD_HALF_SIZE_INCHES - pose.x();
         double dashHeading = pose.heading() - Math.PI / 2.0;
@@ -47,5 +48,62 @@ public class DashboardDrawing {
         double endX = dashX + robotRadius * Math.cos(dashHeading);
         double endY = dashY + robotRadius * Math.sin(dashHeading);
         fieldOverlay.strokeLine(dashX, dashY, endX, endY);
+    }
+
+    /**
+     * Dibuja el target activo (círculo + cruz) y una línea guía desde el robot hacia él.
+     */
+    public void drawTarget(TelemetryPacket packet, Pose robotPose, Target target) {
+        if (packet == null || target == null) {
+            return;
+        }
+
+        double targetDashX = target.getY() - FIELD_HALF_SIZE_INCHES;
+        double targetDashY = FIELD_HALF_SIZE_INCHES - target.getX();
+
+        String targetColor = target.name().contains("BLUE") ? "#2196F3" : "#F44336";
+
+        Canvas fieldOverlay = packet.fieldOverlay();
+
+        if (robotPose != null) {
+            double robotDashX = robotPose.y() - FIELD_HALF_SIZE_INCHES;
+            double robotDashY = FIELD_HALF_SIZE_INCHES - robotPose.x();
+            fieldOverlay.setStrokeWidth(1);
+            fieldOverlay.setStroke(TARGET_LINE_COLOR);
+            fieldOverlay.strokeLine(robotDashX, robotDashY, targetDashX, targetDashY);
+        }
+
+        double r = 4.0;
+        fieldOverlay.setStrokeWidth(2);
+        fieldOverlay.setStroke(targetColor);
+        fieldOverlay.strokeCircle(targetDashX, targetDashY, r);
+        fieldOverlay.strokeLine(targetDashX - r, targetDashY, targetDashX + r, targetDashY);
+        fieldOverlay.strokeLine(targetDashX, targetDashY - r, targetDashX, targetDashY + r);
+    }
+
+    /**
+     * Dibuja una línea verde desde el centro del robot hacia donde apunta realmente la torreta.
+     *
+     * @param turretRelativeAngleDeg Ángulo relativo de la torreta en grados (0 = frente del robot).
+     */
+    public void drawTurretAim(TelemetryPacket packet, Pose robotPose, double turretRelativeAngleDeg) {
+        if (packet == null || robotPose == null) {
+            return;
+        }
+
+        double robotDashX = robotPose.y() - FIELD_HALF_SIZE_INCHES;
+        double robotDashY = FIELD_HALF_SIZE_INCHES - robotPose.x();
+
+        double worldAimRad = robotPose.heading() + Math.toRadians(turretRelativeAngleDeg);
+        double dashAimAngle = worldAimRad - Math.PI / 2.0;
+
+        double lineLength = robotRadius + 16.0;
+        double endX = robotDashX + lineLength * Math.cos(dashAimAngle);
+        double endY = robotDashY + lineLength * Math.sin(dashAimAngle);
+
+        Canvas fieldOverlay = packet.fieldOverlay();
+        fieldOverlay.setStrokeWidth(2);
+        fieldOverlay.setStroke(TURRET_LINE_COLOR);
+        fieldOverlay.strokeLine(robotDashX, robotDashY, endX, endY);
     }
 }

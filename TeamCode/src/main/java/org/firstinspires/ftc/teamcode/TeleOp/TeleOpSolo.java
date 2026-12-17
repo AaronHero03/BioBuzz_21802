@@ -250,6 +250,8 @@ public class TeleOpSolo extends OpMode {
         if (dashboard != null) {
             TelemetryPacket packet = new TelemetryPacket();
             dashboardDrawing.drawRobot(packet, currentPose);
+            dashboardDrawing.drawTarget(packet, currentPose, currentTarget);
+            dashboardDrawing.drawTurretAim(packet, currentPose, autoAim.getTurretAngle());
             packet.put("Alliance", alliance.name());
             packet.put("Aim Mode", autoAim.getMode().name());
             packet.put("Aim Target", currentTarget.name());
