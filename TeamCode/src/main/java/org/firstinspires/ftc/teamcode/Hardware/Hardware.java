@@ -1,10 +1,11 @@
 package org.firstinspires.ftc.teamcode.Hardware;
 
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.ANGLE_DEFAULT_POS;
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.FLOWERSLEFT_DOWN_POS;
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.FLOWERSLEFT_UP_POS;
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.FLOWERSRIGHT_DOWN_POS;
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.FLOWERSRIGHT_UP_POS;
+import static org.firstinspires.ftc.teamcode.Hardware.Config.ShooterConfig.ANGLE_DEFAULT_POS;
+import static org.firstinspires.ftc.teamcode.Hardware.Config.FlowerConfig.FLOWERS_LEFT_DOWN_POS;
+import static org.firstinspires.ftc.teamcode.Hardware.Config.FlowerConfig.FLOWERS_LEFT_UP_POS;
+import static org.firstinspires.ftc.teamcode.Hardware.Config.FlowerConfig.FLOWERS_RIGHT_DOWN_POS;
+import static org.firstinspires.ftc.teamcode.Hardware.Config.FlowerConfig.FLOWERS_RIGHT_UP_POS;
+import static org.firstinspires.ftc.teamcode.Hardware.Config.ShooterConfig.NOMINAL_VOLTAGE;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.lynx.LynxModule;
@@ -41,7 +42,7 @@ public class Hardware {
     // Battery Voltage Sensor (cached periodically to avoid loop overhead)
     public VoltageSensor batteryVoltageSensor;
     private final ElapsedTime voltageTimer = new ElapsedTime();
-    private double cachedBatteryVoltage = Constants.NOMINAL_VOLTAGE;
+    private double cachedBatteryVoltage = NOMINAL_VOLTAGE;
     private static final double VOLTAGE_CACHE_MS = 250.0;
 
     // Hardware Constants
@@ -49,10 +50,10 @@ public class Hardware {
     public static final double ANGLE_DEFAULT = ANGLE_DEFAULT_POS;
 
     // Flowers
-    public static final double FLOWERSLEFT_UP = FLOWERSLEFT_UP_POS;
-    public static final double FLOWERSRIGHT_UP = FLOWERSRIGHT_UP_POS;
-    public static final double FLOWERSLEFT_DOWN = FLOWERSLEFT_DOWN_POS;
-    public static final double FLOWERSRIGHT_DOWN = FLOWERSRIGHT_DOWN_POS;
+    public static final double FLOWERSLEFT_UP = FLOWERS_LEFT_UP_POS;
+    public static final double FLOWERSRIGHT_UP = FLOWERS_RIGHT_UP_POS;
+    public static final double FLOWERSLEFT_DOWN = FLOWERS_LEFT_DOWN_POS;
+    public static final double FLOWERSRIGHT_DOWN = FLOWERS_RIGHT_DOWN_POS;
 
     // --- 2. Init method ---
     public void init(HardwareMap hwMap) {
@@ -132,10 +133,10 @@ public class Hardware {
 
     private double readRawBatteryVoltage() {
         if (batteryVoltageSensor == null) {
-            return Constants.NOMINAL_VOLTAGE;
+            return NOMINAL_VOLTAGE;
         }
         double v = batteryVoltageSensor.getVoltage();
-        return (v > 1.0) ? v : Constants.NOMINAL_VOLTAGE;
+        return (v > 1.0) ? v : NOMINAL_VOLTAGE;
     }
 
     public double getBatteryVoltage() {

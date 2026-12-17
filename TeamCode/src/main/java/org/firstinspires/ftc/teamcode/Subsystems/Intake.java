@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode.Subsystems;
 
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.INTAKERIGHT_POWER;
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.INTAKERIGHT_REVERSE_POWER;
-import static org.firstinspires.ftc.teamcode.Hardware.Constants.TRANSFER_REVERSE_POWER;
+import static org.firstinspires.ftc.teamcode.Hardware.Config.IntakeConfig.INTAKE_RIGHT_POWER;
+import static org.firstinspires.ftc.teamcode.Hardware.Config.IntakeConfig.INTAKE_RIGHT_REVERSE_POWER;
+import static org.firstinspires.ftc.teamcode.Hardware.Config.IntakeConfig.TRANSFER_REVERSE_POWER;
 
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.commands.Commands;
@@ -38,12 +38,12 @@ public class Intake {
             case ON:
                 // Solo corre intakeRight para recoger; intakeLeft (transfer) se mantiene apagado hasta disparar
                 transferMotor.setPower(0);
-                intakeRightMotor.setPower(INTAKERIGHT_POWER);
+                intakeRightMotor.setPower(INTAKE_RIGHT_POWER);
                 break;
             case REVERSE:
                 // Reversa en ambos para desatascar
                 transferMotor.setPower(TRANSFER_REVERSE_POWER);
-                intakeRightMotor.setPower(INTAKERIGHT_REVERSE_POWER);
+                intakeRightMotor.setPower(INTAKE_RIGHT_REVERSE_POWER);
                 break;
         }
     }

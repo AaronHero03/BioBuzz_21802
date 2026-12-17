@@ -19,15 +19,17 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.Hardware.Constants;
+import org.firstinspires.ftc.teamcode.Hardware.Config.AimConfig;
+import org.firstinspires.ftc.teamcode.Hardware.Config.FlowerConfig;
+import org.firstinspires.ftc.teamcode.Hardware.Config.ShooterConfig;
 import org.firstinspires.ftc.teamcode.Hardware.Hardware;
+import org.firstinspires.ftc.teamcode.Subsystems.Aiming.Turret;
 import org.firstinspires.ftc.teamcode.Subsystems.Flower;
 import org.firstinspires.ftc.teamcode.Subsystems.Intake;
-import org.firstinspires.ftc.teamcode.Subsystems.RobotAutoAim;
 import org.firstinspires.ftc.teamcode.Subsystems.Shooter;
-import org.firstinspires.ftc.teamcode.Subsystems.Turret;
-import org.firstinspires.ftc.teamcode.Utils.Clock;
+import org.firstinspires.ftc.teamcode.Utils.Localization;
 import org.firstinspires.ftc.teamcode.Utils.PoseStorage;
+import org.firstinspires.ftc.teamcode.Utils.Target;
 import org.firstinspires.ftc.teamcode.pedro.ConstantsPP;
 
 @Autonomous(name = "AutoRojo48Pts", group = "Toluca")
@@ -37,7 +39,6 @@ public class AutoRojo48Pts extends OpMode {
     private Shooter shooterSubsystem;
     private Turret turretSubsystem;
     private Intake intakeSubsystem;
-    private RobotAutoAim poseCalibrator;
 
     private Follower follower;
     private final PoseFactory poseFactory = PoseFactory.degrees();
@@ -86,7 +87,7 @@ public class AutoRojo48Pts extends OpMode {
     }
 
     private Path caminoFlower2Path() {
-        return curve(flower1, control3 ,caminoFlower2).linear(flower1, caminoFlower2);
+        return curve(flower1, control3, caminoFlower2).linear(flower1, caminoFlower2);
     }
 
     private Path flower2Path() {
@@ -97,12 +98,14 @@ public class AutoRojo48Pts extends OpMode {
         return curve(flower2, control4, park).linear(flower2, park);
     }
 
-    // --- SECUENCIA PRINCIPAL DEL AUTONOMO (construida en start() cuando todo ya está inicializado) ---
+    // --- SECUENCIA PRINCIPAL DEL AUTONOMO ---
     private Command autoRoutine() {
         Command gardenCmd = race(
-                parallel(follow(follower, gardenPath()),
-                        intakeSubsystem.setIntakeStateCommand(Intake.IntakeState.ON)),
-                Clock.Espera(1000)
+                parallel(
+                        follow(follower, gardenPath()),
+                        intakeSubsystem.setIntakeStateCommand(Intake.IntakeState.ON)
+                ),
+                Commands.waitMs(1000)
         );
         Command scoreCmd = parallel(
                 follow(follower, shooterPath()),
@@ -110,16 +113,20 @@ public class AutoRojo48Pts extends OpMode {
         );
         Command caminoFlower1Cmd = parallel(
                 follow(follower, caminoFlower1Path()),
-                intakeSubsystem.setIntakeStateCommand(Intake.IntakeState.ON),Flower.FlowerDown()
+                intakeSubsystem.setIntakeStateCommand(Intake.IntakeState.ON),
+                Flower.FlowerDown()
         );
-        Command flower1Cmd = race(parallel(
-                follow(follower, flower1Path()),
-                intakeSubsystem.setIntakeStateCommand(Intake.IntakeState.ON)
-        ), Clock.Espera(1800));
+        Command flower1Cmd = race(
+                parallel(
+                        follow(follower, flower1Path()),
+                        intakeSubsystem.setIntakeStateCommand(Intake.IntakeState.ON)
+                ),
+                Commands.waitMs(1800)
+        );
         Command caminoFlower2Cmd = parallel(
                 follow(follower, caminoFlower2Path()),
-                sequential(Clock.Espera((long) Constants.FLOWER_UP_DELAY_MS), Flower.FlowerUp()),
-                turretSubsystem.setFixedAngleCommand(Constants.AUTO_FLOWER2_TURRET_DEG)
+                sequential(Commands.waitMs((long) FlowerConfig.FLOWER_UP_DELAY_MS), Flower.FlowerUp()),
+                turretSubsystem.setFixedAngleCommand(AimConfig.AUTO_FLOWER2_TURRET_DEG)
         );
         Command flower2Cmd = parallel(
                 follow(follower, flower2Path()),
@@ -130,7 +137,7 @@ public class AutoRojo48Pts extends OpMode {
                 markPath("Flower2"),
                 flower2Cmd,
                 markPath("Espera Flower2 (1500ms)"),
-                Clock.Espera(1500),
+                Commands.waitMs(1500),
                 intakeSubsystem.setIntakeStateCommand(Intake.IntakeState.OFF),
                 markPath("Disparo 4 (Flower2)"),
                 turretSubsystem.waitUntilAimedCommand(),
@@ -139,7 +146,7 @@ public class AutoRojo48Pts extends OpMode {
         Command parkCmd = parallel(
                 follow(follower, parkPath()),
                 intakeSubsystem.setIntakeStateCommand(Intake.IntakeState.OFF),
-                sequential(Clock.Espera((long) Constants.FLOWER_UP_DELAY_MS), Flower.FlowerUp())
+                sequential(Commands.waitMs((long) FlowerConfig.FLOWER_UP_DELAY_MS), Flower.FlowerUp())
         );
 
         return sequential(
@@ -152,7 +159,7 @@ public class AutoRojo48Pts extends OpMode {
                 markPath("Garden"),
                 gardenCmd,
                 markPath("Espera Garden (1000ms)"),
-                Clock.Espera(1000),
+                Commands.waitMs(1000),
                 markPath("Score (Regreso Shooter)"),
                 scoreCmd,
                 markPath("Disparo 2 (Score)"),
@@ -162,7 +169,7 @@ public class AutoRojo48Pts extends OpMode {
                 caminoFlower1Cmd,
                 markPath("Flower1"),
                 flower1Cmd,
-                Clock.Espera(2000),
+                Commands.waitMs(2000),
                 intakeSubsystem.setIntakeStateCommand(Intake.IntakeState.OFF),
                 markPath("CaminoFlower2"),
                 caminoFlower2Cmd,
@@ -186,20 +193,17 @@ public class AutoRojo48Pts extends OpMode {
         shooterSubsystem = new Shooter();
         turretSubsystem = new Turret();
         intakeSubsystem = new Intake();
-        poseCalibrator = new RobotAutoAim();
 
         robot.init(hardwareMap);
         shooterSubsystem.init(robot);
         intakeSubsystem.init(robot);
         Flower.init(robot);
 
-        // Crear Follower ANTES de inicializar Turret y poseCalibrator
         follower = ConstantsPP.create(hardwareMap);
         turretSubsystem.init(robot, follower);
-        poseCalibrator.init(follower);
 
         turretSubsystem.zeroHere();
-        turretSubsystem.setTarget(Constants.LOW_RED_X, Constants.LOW_RED_Y);
+        turretSubsystem.setTarget(Target.LOW_RED);
         turretSubsystem.setState(Turret.TurretState.AUTO_AIM);
 
         lastValidPose = shooterPose;
@@ -213,7 +217,7 @@ public class AutoRojo48Pts extends OpMode {
     @Override
     public void init_loop() {
         if (!poseInitialized && initTimer.milliseconds() >= 1000.0) {
-            poseCalibrator.applyPoseReliably(shooterPose);
+            Localization.applyPose(follower, shooterPose);
             poseInitialized = true;
         }
 
@@ -237,7 +241,7 @@ public class AutoRojo48Pts extends OpMode {
     @Override
     public void start() {
         if (!poseInitialized || PoseStorage.isZeroPose(follower.pose())) {
-            poseCalibrator.applyPoseReliably(shooterPose);
+            Localization.applyPose(follower, shooterPose);
             poseInitialized = true;
         }
         schedule(autoRoutine());
@@ -245,7 +249,6 @@ public class AutoRojo48Pts extends OpMode {
 
     @Override
     public void loop() {
-        // --- ACTUALIZAMOS LA POSICION Y EJECUTAMOS EL RESTO DE LA RUTA ---
         follower.update();
         Pose currentPose = follower.pose();
         if (!PoseStorage.isZeroPose(currentPose)) {
@@ -254,13 +257,13 @@ public class AutoRojo48Pts extends OpMode {
 
         Scheduler.execute();
 
-        shooterSubsystem.update(Constants.SHOOTER_TARGET_TICKS_PER_SEC);
+        shooterSubsystem.update(ShooterConfig.TARGET_TICKS_PER_SEC);
         if (!shooterSubsystem.isBusy()) {
             intakeSubsystem.update();
         }
         turretSubsystem.update();
 
-        // --- INGRESAMOS DATOS EN LA TELEMETRIA ---
+        // --- TELEMETRÍA ---
         telemetry.addData("Path Actual", currentPath);
         telemetry.addData("X", "%.2f", currentPose.x());
         telemetry.addData("Y", "%.2f", currentPose.y());
@@ -271,6 +274,7 @@ public class AutoRojo48Pts extends OpMode {
         telemetry.addData("Shooter State", shooterSubsystem.shooterState);
         telemetry.addData("Intake State", intakeSubsystem.intakeState);
         telemetry.update();
+
     }
 
     @Override

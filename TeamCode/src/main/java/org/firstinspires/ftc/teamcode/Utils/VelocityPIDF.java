@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.Utils;
 
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-public class PID {
+public class VelocityPIDF {
     private static final double MAX_DT_SECONDS = 0.25;
 
     private double kp;
@@ -11,21 +11,18 @@ public class PID {
     private double kf;
     private final double minOutput;
     private final double maxOutput;
+    private double integralBandRatio = 0.10; // 10% del target por defecto
 
     private double lastError = 0.0;
     private double integralSum = 0.0;
     private boolean hasLastError = false;
     private final ElapsedTime timer = new ElapsedTime();
 
-    public PID(double kp, double ki, double kd, double kf) {
-        this(kp, ki, kd, kf, -1.0, 1.0);
+    public VelocityPIDF(double kp, double ki, double kd, double kf) {
+        this(kp, ki, kd, kf, 0.0, 1.0);
     }
 
-    public PID(double kp, double ki, double kd, double kf, double maxOutput) {
-        this(kp, ki, kd, kf, -Math.abs(maxOutput), Math.abs(maxOutput));
-    }
-
-    public PID(double kp, double ki, double kd, double kf, double minOutput, double maxOutput) {
+    public VelocityPIDF(double kp, double ki, double kd, double kf, double minOutput, double maxOutput) {
         this.kp = kp;
         this.ki = ki;
         this.kd = kd;
@@ -45,6 +42,10 @@ public class PID {
         }
     }
 
+    public void setIntegralBandRatio(double ratio) {
+        this.integralBandRatio = Math.max(0.0, ratio);
+    }
+
     public void reset() {
         this.integralSum = 0.0;
         this.lastError = 0.0;
@@ -53,8 +54,8 @@ public class PID {
     }
 
     /**
-     * @param target  Objetivo en ticks/seg (o grados/ticks según el subsistema)
-     * @param current Lectura actual en las mismas unidades que target
+     * @param target  Velocidad objetivo (ticks/seg)
+     * @param current Velocidad actual (ticks/seg)
      * @return Potencia acotada entre [minOutput, maxOutput]
      */
     public double update(double target, double current) {
@@ -72,11 +73,10 @@ public class PID {
         if (hasLastError) {
             derivative = (error - lastError) / dt;
 
-            // Acumula integral solo cuando ki != 0 y dentro de la banda (10% del target).
-            // Fuera de la banda congela integralSum en lugar de borrarlo para no perder
-            // el offset al caer la velocidad durante un disparo.
+            // Acumula integral dentro de la banda; fuera de ella congela integralSum
+            // para no perder el offset al caer la velocidad durante un disparo.
             if (ki != 0.0) {
-                double integralBand = Math.abs(target) * 0.1;
+                double integralBand = Math.abs(target) * integralBandRatio;
                 if (Math.abs(error) <= integralBand) {
                     integralSum += error * dt;
                     double maxAbsOutput = Math.max(Math.abs(minOutput), Math.abs(maxOutput));
