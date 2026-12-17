@@ -21,6 +21,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.Hardware.Constants;
 import org.firstinspires.ftc.teamcode.Hardware.Hardware;
 import org.firstinspires.ftc.teamcode.Utils.PID;
 
@@ -32,6 +33,7 @@ public class Shooter {
         SHOOTING,
         INTAKE_SWEEP
     }
+
 
     private Hardware robot;
     private PID shooterPID;
@@ -122,7 +124,11 @@ public class Shooter {
 
             case SHOOTING:
                 // 2. Activa transfer (intakeLeft) e intake (intakeRight) por TIME_FOR_4_BALLS
-                transferMotor.setPower(TRANSFER_POWER);
+                if (currentTicksPerSec< Constants.SHOOTER_TARGET_TICKS_PER_SEC- SHOOTER_TOLERANCE_TICKS){
+                    transferMotor.setPower(0.0);
+                }else {
+                    transferMotor.setPower(TRANSFER_POWER);
+                }
                 intakeMotor.setPower(INTAKERIGHT_POWER);
                 shooterPower = applyVoltageCompensation(
                         shooterPID.update(targetTicksPerSec, currentTicksPerSec)
@@ -155,12 +161,17 @@ public class Shooter {
         return robot.shooterMotor.getPower();
     }
 
-    public Command fireShots() {
+    public void fireShots() {
         if (shooterState == ShooterState.IDLE) {
             this.shootsRemaining = 1;
             transitionTo(ShooterState.RAMPING);
         }
-        return null;
+    }
+
+    public Command fireShotsCommand() {
+        return Command.build()
+                .setStart(this::fireShots)
+                .setDone(() -> !isBusy());
     }
 
     public boolean isBusy() {

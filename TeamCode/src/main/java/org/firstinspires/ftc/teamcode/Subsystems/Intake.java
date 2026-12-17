@@ -5,6 +5,7 @@ import static org.firstinspires.ftc.teamcode.Hardware.Constants.INTAKERIGHT_REVE
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TRANSFER_REVERSE_POWER;
 
 import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.commands.Commands;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
 import org.firstinspires.ftc.teamcode.Hardware.Hardware;
@@ -47,9 +48,12 @@ public class Intake {
         }
     }
 
-    public Command setIntakeState(IntakeState state) {
+    public void setIntakeState(IntakeState state) {
         this.intakeState = state;
-        return null;
+    }
+
+    public Command setIntakeStateCommand(IntakeState state) {
+        return Commands.instant(() -> setIntakeState(state));
     }
 
     public boolean isBusy() {

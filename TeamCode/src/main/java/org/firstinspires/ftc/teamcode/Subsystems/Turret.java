@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.Subsystems;
 
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.SHOOTER_HEADING_OFFSET_DEG;
+import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_AIM_TIMEOUT_MS;
+import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_AIM_WINDOW_TICKS;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_KD;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_KI;
 import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_KP;
@@ -13,6 +15,7 @@ import static org.firstinspires.ftc.teamcode.Hardware.Constants.TURRET_TRIM_DEG_
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.commands.Commands;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -26,9 +29,9 @@ public class Turret {
     private static final double MIN_TARGET_DISTANCE_IN = 0.5;
     private static final double MAX_LOOP_DT_SEC = 0.1;
     private static final double MAX_TRIM_DEG = 90.0;
-    public static final double TICKS_POR_VUELTA = 1175.0;
+    public static final double TICKS_POR_VUELTA = 1175;
 
-    public enum TurretState { IDLE, AUTO_AIM, MANUAL }
+    public enum TurretState { IDLE, AUTO_AIM, FIXED_ANGLE, MANUAL }
 
     DcMotor torreta;
     private Follower follower;
@@ -73,11 +76,25 @@ public class Turret {
         }
     }
 
-    public Command setTarget(double x, double y) {
+    public void setTarget(double x, double y) {
         this.aimTarget = null;
         this.targetx = x;
         this.targety = y;
-        return null;
+    }
+
+    public Command setTargetCommand(double x, double y) {
+        return Commands.instant(() -> setTarget(x, y));
+    }
+
+    public void setFixedAngle(double angleDeg) {
+        double minLimit = Math.min(TURRET_MAX_RIGHT_DEG, TURRET_MAX_LEFT_DEG);
+        double maxLimit = Math.max(TURRET_MAX_RIGHT_DEG, TURRET_MAX_LEFT_DEG);
+        this.goalAngle = Math.max(minLimit, Math.min(maxLimit, angleDeg));
+        setState(TurretState.FIXED_ANGLE);
+    }
+
+    public Command setFixedAngleCommand(double angleDeg) {
+        return Commands.instant(() -> setFixedAngle(angleDeg));
     }
 
     public AimTarget getAimTarget() {
@@ -115,7 +132,7 @@ public class Turret {
         }
     }
 
-    public Command update() {
+    public void update() {
         double rawDt = loopTimer.seconds();
         loopTimer.reset();
         if (rawDt > 0.0) {
@@ -123,7 +140,7 @@ public class Turret {
         }
 
         if (torreta == null || turretPID == null) {
-            return null;
+            return;
         }
 
         // 0. Sincronizar coeficientes desde Slothboard Dashboard (@Config)
@@ -183,6 +200,20 @@ public class Turret {
                 }
                 break;
 
+            case FIXED_ANGLE:
+                goalAngle = Math.max(minLimit, Math.min(maxLimit, goalAngle));
+                double fixedErrorDeg = goalAngle - turretAngle;
+                if (Math.abs(fixedErrorDeg) <= Math.abs(TURRET_TOLERANCE_DEG)) {
+                    power = 0.0;
+                } else {
+                    double rawFixedPower = turretPID.update(goalAngle, turretAngle);
+                    if (Math.abs(rawFixedPower) < minPower) {
+                        rawFixedPower = Math.copySign(minPower, fixedErrorDeg);
+                    }
+                    power = Math.max(-maxPower, Math.min(maxPower, rawFixedPower));
+                }
+                break;
+
             case MANUAL:
                 power = Math.max(-maxPower, Math.min(maxPower, manualPower));
                 break;
@@ -202,11 +233,29 @@ public class Turret {
         }
 
         torreta.setPower(power);
-        return null;
     }
 
     public boolean isOnTarget() {
         return Math.abs(goalAngle - turretAngle) <= Math.abs(TURRET_TOLERANCE_DEG);
+    }
+
+    /**
+     * Verifica si la torreta está dentro de la ventana permitida en ticks (+-TURRET_AIM_WINDOW_TICKS).
+     */
+    public boolean isWithinAimWindow() {
+        double windowDeg = tickstoangle(Math.abs(TURRET_AIM_WINDOW_TICKS));
+        return Math.abs(goalAngle - turretAngle) <= windowDeg;
+    }
+
+    /**
+     * Comando de Ivy que espera a que la torreta entre en la ventana de +-TURRET_AIM_WINDOW_TICKS
+     * (con timeout de seguridad TURRET_AIM_TIMEOUT_MS) antes de disparar.
+     */
+    public Command waitUntilAimedCommand() {
+        ElapsedTime waitTimer = new ElapsedTime();
+        return Command.build()
+                .setStart(waitTimer::reset)
+                .setDone(() -> isWithinAimWindow() || waitTimer.milliseconds() >= TURRET_AIM_TIMEOUT_MS);
     }
 
     public double tickstoangle(double ticks) {
