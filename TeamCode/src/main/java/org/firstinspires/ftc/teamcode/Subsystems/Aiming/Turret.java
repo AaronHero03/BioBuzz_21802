@@ -91,7 +91,11 @@ public class Turret implements AutoAimer {
 
     @Override
     public void setEnabled(boolean enabled) {
-        setState(enabled ? TurretState.AUTO_AIM : TurretState.IDLE);
+        if (enabled) {
+            setState(TurretState.AUTO_AIM);
+        } else if (state == TurretState.AUTO_AIM) {
+            setFixedAngle(0.0);
+        }
     }
 
     @Override
@@ -149,7 +153,7 @@ public class Turret implements AutoAimer {
             return;
         }
 
-        turretPID.setCoefficients(TURRET_KP, TURRET_KI, TURRET_KD, 0.0);
+        turretPID.setCoefficients(TURRET_KP, TURRET_KI, TURRET_KD, TURRET_KS);
         turretAngle = tickstoangle(torreta.getCurrentPosition()) + offset;
 
         double minLimit = Math.min(TURRET_MAX_RIGHT_DEG, TURRET_MAX_LEFT_DEG);

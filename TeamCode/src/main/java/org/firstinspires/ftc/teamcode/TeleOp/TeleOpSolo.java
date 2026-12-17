@@ -49,6 +49,7 @@ public class TeleOpSolo extends OpMode {
     // Estados de los botones
     private boolean lastA = false;
     private boolean lastB = false;
+    private boolean lastX = false;
     private boolean lastDpadUp = false;
     private boolean lastDpadDown = false;
     private boolean lastBack = false;
@@ -175,6 +176,14 @@ public class TeleOpSolo extends OpMode {
 
         Pose currentPose = follower.pose();
         currentTarget = Target.autoTarget(alliance, currentPose);
+
+        // --- WALL RESET ---
+        if (gamepad1.start && gamepad1.x && !lastX) {
+            Pose wallPose = Localization.getWallResetPose(alliance);
+            Localization.applyPose(follower, wallPose);
+            autoAim.resetTrim(); // Limpia cualquier trim viejo tras relocalizar
+        }
+        lastX = gamepad1.x;
 
         // --- 2. INTAKE TOGGLE (A = ON/OFF, B = REVERSE/OFF) ---
         if (!shooter.isBusy()) {

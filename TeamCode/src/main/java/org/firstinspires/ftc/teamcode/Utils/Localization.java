@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.Utils;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 
+import org.firstinspires.ftc.teamcode.Hardware.Config.FieldConfig;
 import org.firstinspires.ftc.teamcode.Subsystems.Aiming.AutoAimer;
 import org.firstinspires.ftc.teamcode.Subsystems.Aiming.Turret;
 
@@ -63,5 +64,25 @@ public final class Localization {
         }
         double wrapped = ((angle + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
         return (wrapped == -180.0) ? 180.0 : wrapped;
+    }
+
+    public static Pose getWallResetPose(Alliance alliance) {
+        double halfW = FieldConfig.ROBOT_WIDTH / 2.0;
+        double halfL = FieldConfig.ROBOT_LENGTH / 2.0;
+
+        if (alliance == Alliance.BLUE) {
+            // Esquina inferior derecha, heading 90°
+            return new Pose(
+                    FieldConfig.FIELD_SIZE - halfW,
+                    halfL,
+                    Math.toRadians(90.0)
+            );
+        }
+        // Alianza ROJA: esquina superior izquierda, heading 270°
+        return new Pose(
+                halfW,
+                FieldConfig.FIELD_SIZE - halfL,
+                Math.toRadians(270.0)
+        );
     }
 }

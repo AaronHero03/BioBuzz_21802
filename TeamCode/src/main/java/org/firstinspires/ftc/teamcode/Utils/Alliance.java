@@ -7,8 +7,8 @@ import static org.firstinspires.ftc.teamcode.Hardware.Config.FieldConfig.ROBOT_L
 import com.pedropathing.math.Pose;
 
 public enum Alliance {
-    RED("Red", new Pose(60, ROBOT_LENGTH, Math.toRadians(90))),
-    BLUE("Blue", new Pose(84, FIELD_SIZE - ROBOT_LENGTH, Math.toRadians(270)));
+    RED("Red", new Pose(60, ROBOT_LENGTH/2.0, Math.toRadians(90))),
+    BLUE("Blue", new Pose(84, FIELD_SIZE - ROBOT_LENGTH/2.0, Math.toRadians(270)));
 
     private final String name;
     private final Pose defaultPose;

@@ -7,8 +7,8 @@ public class AimConfig {
     public static double SHOOTER_HEADING_OFFSET_DEG = 0.0;
 
     // --- TORRETA ---
-    public static double TURRET_MAX_LEFT_DEG = 175.0;
-    public static double TURRET_MAX_RIGHT_DEG = -175.0;
+    public static double TURRET_MAX_LEFT_DEG = 90.0;
+    public static double TURRET_MAX_RIGHT_DEG = -90.0;
     public static double TURRET_KP = 0.02;
     public static double TURRET_KI = 0.0;
     public static double TURRET_KD = 0.0;

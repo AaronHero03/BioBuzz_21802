@@ -50,6 +50,7 @@ public class TeleOpDuo extends OpMode {
     // Estados de los botones y telemetría
     private boolean lastDpadUp = false;
     private boolean lastDpadDown = false;
+    private boolean lastX = false;
     private boolean lastBack = false;
     private double maxTicksRecorded = 0.0;
 
@@ -175,6 +176,13 @@ public class TeleOpDuo extends OpMode {
 
         Pose currentPose = follower.pose();
         currentTarget = Target.autoTarget(alliance, currentPose);
+
+        if (gamepad1.start && gamepad1.x && !lastX) {
+            Pose wallPose = Localization.getWallResetPose(alliance);
+            Localization.applyPose(follower, wallPose);
+            autoAim.resetTrim(); // Limpia cualquier trim viejo tras relocalizar
+        }
+        lastX = gamepad1.x;
 
         // --- 2. INTAKE (G1 RT/LT) Y TRANSFER MANUAL (G2 A/B) ---
         if (!shooter.isBusy()) {

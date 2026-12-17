@@ -73,7 +73,7 @@ public class AutoAim {
 
     public void stopManualTurret() {
         if (hasTurret && turret.state == Turret.TurretState.MANUAL) {
-            turret.setState(Turret.TurretState.IDLE);
+            turret.setFixedAngle(0.0);
         }
     }
 
